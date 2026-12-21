@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rekono-cli"
+dynamic = ["version"]
+description = "Rekono API client"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Pablo Santiago López" }]
+keywords = ["automation", "pentesting", "security", "cli", "rekono"]
+dependencies = [
+    "click==8.5.1",
+    "requests==2.34.2",
+]
+
+[project.scripts]
+rekono-cli = "rekono.main:rekono"
+
+[project.urls]
+Homepage = "https://github.com/pablosnt/rekono-cli"
+Rekono = "https://github.com/pablosnt/rekono"
+"Rekono CLI" = "https://github.com/pablosnt/rekono-cli"
+
+[dependency-groups]
+dev = [
+    "coverage==7.16.2",
+    "pytest==9.2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["rekono*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "rekono.VERSION" }
