@@ -1,12 +1,13 @@
 """Rekono API."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any
 
 import requests
 from requests.adapters import HTTPAdapter, Retry
-from requests.exceptions import RetryError, Timeout
+from requests.exceptions import ConnectTimeout, RetryError
 from requests.models import Response
 
 from rekono.client.exceptions import AuthenticationError, AuthorizationError
@@ -15,11 +16,13 @@ from rekono.client.exceptions import AuthenticationError, AuthorizationError
 class Rekono:
     """Rekono API."""
 
+    timeout = (5, 30)  # Seconds to wait for the connection and for the response
+
     def __init__(
         self,
         url: str,
         token: str,
-        headers: Dict[str, str] = {},
+        headers: dict[str, str] | None = None,
         verify: bool = True,
     ) -> None:
         """Rekono API client constructor.
@@ -35,7 +38,7 @@ class Rekono:
         """
         self.url = url
         self.token = token
-        self.headers = {**headers, "Authorization": f"Token {self.token}"}
+        self.headers = {**(headers or {}), "Authorization": f"Token {self.token}"}
         self.verify = verify
         self.session = requests.Session()  # Configure retries of HTTP requests
         retries = Retry(
@@ -53,8 +56,7 @@ class Rekono:
             str: Valid Rekono endpoint.
         """
         if not endpoint.startswith("/api/"):  # If endpoint doesn't start by /api/
-            if endpoint.startswith("/"):
-                endpoint = endpoint[1:]
+            endpoint = endpoint.removeprefix("/")
             endpoint = "/api/" + endpoint  # Add /api/ prefix to the endpoint
         if not endpoint.endswith("/"):  # If endpoint doesn't end by slash
             endpoint += "/"  # Add slash suffix to the endpoint
@@ -64,9 +66,9 @@ class Rekono:
         self,
         method: Callable,
         endpoint: str,
-        parameters: Optional[Dict[str, Any]] = None,
-        body: Optional[str] = None,
-        files: Optional[Dict[str, Any]] = None,
+        parameters: dict[str, Any] | None = None,
+        body: str | None = None,
+        files: dict[str, Any] | None = None,
     ) -> Response:
         """Perform HTTP request to Rekono API.
 
@@ -100,12 +102,9 @@ class Rekono:
                 files=files,
                 headers=self.headers,
                 verify=self.verify,
+                timeout=self.timeout,
             )
-        except (
-            ConnectionError,
-            RetryError,
-            Timeout,
-        ):
+        except (ConnectionError, RetryError, ConnectTimeout):
             # Unexpected error during HTTP request
             # Second attempt
             response = method(
@@ -115,6 +114,7 @@ class Rekono:
                 files=files,
                 headers=self.headers,
                 verify=self.verify,
+                timeout=self.timeout,
             )
         if response.status_code == 401:  # Unauthenticated
             raise AuthenticationError(response)
@@ -127,14 +127,14 @@ class Rekono:
     def get(
         self,
         endpoint: str,
-        parameters: Dict[str, Any] = {},
+        parameters: dict[str, Any] | None = None,
         pagination: bool = False,
-    ) -> Union[List[Response], Response]:
+    ) -> list[Response] | Response:
         """GET request to Rekono API.
 
         Args:
             endpoint (str): Endpoint to call.
-            parameters (Optional[Dict[str, Any]], optional): Query parameters to send. Defaults to {}.
+            parameters (Optional[Dict[str, Any]], optional): Query parameters to send. Defaults to None.
             pagination (bool, optional): Enables iteration over all API pages. Defaults to False.
 
         Raises:
@@ -148,24 +148,24 @@ class Rekono:
             # Perform only one GET request
             return self._request(self.session.get, endpoint, parameters=parameters)
         page = 1  # Start page number
-        size = 100  # Default page size (max is 1000)
-        count = 101  # Initial fake count value
+        limit = 100  # Page size (max is 1000)
         responses = []
-        while page * size < count:
-            parameters.update({"page": page, "size": size})  # Set pagination parameters
+        while True:
             # Paginated GET request
-            response = self._request(self.session.get, endpoint, parameters=parameters)
+            response = self._request(
+                self.session.get,
+                endpoint,
+                parameters={**(parameters or {}), "page": page, "limit": limit},
+            )
             responses.append(response)  # Save HTTP response
             body = response.json()
-            if body and "count" in body:
-                count = body.get("count", 0)  # Update count value
-                page += 1  # Increase page number
-            else:
+            if not body or "count" not in body or page * limit >= body["count"]:
                 break
+            page += 1  # Increase page number
         return responses
 
     def post(
-        self, endpoint: str, body: Optional[str] = None, filepath: Optional[Path] = None
+        self, endpoint: str, body: str | None = None, filepath: Path | None = None
     ) -> Response:
         """POST request to Rekono API.
 
@@ -191,7 +191,7 @@ class Rekono:
                 )
         return self._request(self.session.post, endpoint, body=body)
 
-    def put(self, endpoint: str, body: Optional[str] = None) -> Response:
+    def put(self, endpoint: str, body: str | None = None) -> Response:
         """PUT request to Rekono API.
 
         Args:

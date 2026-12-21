@@ -1,3 +1,3 @@
 """Rekono CLI."""
 
-VERSION = "2.0.1-1"
+VERSION = "3.0.0"

@@ -1,7 +1,7 @@
 """Definition of base CLI options used by multiple commands."""
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import click
 
@@ -13,9 +13,10 @@ url_option: Callable = click.option(
     "--url",
     "url",
     type=str,
-    required=False,
+    required=True,
     envvar=RekonoCliCommand.backend_url_env,
-    default="http://127.0.0.1:8000",
+    default="https://localhost",
+    prompt="URL",
     help="Base URL to the Rekono backend",
 )
 
@@ -126,4 +127,14 @@ tags_option: Callable = click.option(
     required=False,
     default=[],
     help="Related tags",
+)
+
+# Filepath to download option
+download_option: Callable = click.option(
+    "-o",
+    "--output",
+    "download_filepath",
+    type=click.Path(dir_okay=False, writable=True, path_type=Path),
+    required=True,
+    help="Filepath where the downloaded file should be saved",
 )

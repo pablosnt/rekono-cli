@@ -1,35 +1,50 @@
 """CLI command to manage Task entities."""
 
-import json
-from typing import Any, List
+from collections.abc import Callable
+from typing import ClassVar
 
 import click
 
 from rekono.client.enums import IntensityRank, TimeUnit
 from rekono.framework.commands.entity import EntityCommand
-from rekono.framework.options import json_option
+from rekono.framework.filters import (
+    configuration_filter,
+    process_filter,
+    project_filter,
+    target_filter,
+    tool_filter,
+)
+from rekono.framework.types import IsoDateTime, PositionChoice
 
 
 class TasksCommand(EntityCommand):
     """CLI command to manage Task entities."""
 
-    commands = ["get", "create", "cancel", "repeat"]  # CLI commands
+    # CLI commands
+    supported_commands: ClassVar[list[str]] = [
+        "get",
+        "create",
+        "cancel",
+        "repeat",
+    ]
     # Mapping between commands and methods
-    commands_mapping = {
+    commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
         "cancel": "delete_entity",
     }
+    actions_mapping: ClassVar[dict[str, str]] = {"repeat": "repeat"}
     # Help messages for each command
-    help_messages = {
+    help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all tasks or one if ID is provided",
         "create": "Create task",
         "cancel": "Cancel task execution",
+        "repeat": "Repeat task execution",
     }
     # Specific options for post and put
-    entity_options = [
+    write_options: ClassVar[list[Callable]] = [
         click.option(
-            "-t", "--target", "target_id", required=True, type=int, help="Process ID"
+            "-t", "--target", "target_id", required=True, type=int, help="Target ID"
         ),
         click.option(
             "-p",
@@ -39,9 +54,6 @@ class TasksCommand(EntityCommand):
             default=None,
             type=int,
             help="Process ID",
-        ),
-        click.option(
-            "--tool", "tool_id", required=False, default=None, type=int, help="Tool ID"
         ),
         click.option(
             "-c",
@@ -55,7 +67,7 @@ class TasksCommand(EntityCommand):
         click.option(
             "-i",
             "--intensity",
-            "intensity_rank",
+            "intensity",
             required=False,
             default=IntensityRank.NORMAL.value,
             type=click.Choice([t.value for t in IntensityRank]),
@@ -66,24 +78,8 @@ class TasksCommand(EntityCommand):
             "--scheduled-at",
             "scheduled_at",
             required=False,
-            type=click.DateTime(formats=["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"]),
+            type=IsoDateTime(formats=["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"]),
             help="Exactly time to scheduled task at",
-        ),
-        click.option(
-            "-sin",
-            "--scheduled-in",
-            "scheduled_in",
-            required=False,
-            type=int,
-            help="Schedule task to some time later",
-        ),
-        click.option(
-            "-stu",
-            "--scheduled-time-unit",
-            "scheduled_time_unit",
-            required=False,
-            type=click.Choice([t.value for t in TimeUnit]),
-            help="Time unit to apply in scheduling",
         ),
         click.option(
             "-rin",
@@ -110,57 +106,39 @@ class TasksCommand(EntityCommand):
             type=int,
             help="Wordlist ID",
         ),
+        click.option(
+            "--target-port", "target_port_id", type=int, help="Target port ID"
+        ),
+        click.option(
+            "--input-technology",
+            "input_technologies",
+            multiple=True,
+            type=int,
+            help="Input technology ID",
+        ),
+        click.option(
+            "--input-vulnerability",
+            "input_vulnerabilities",
+            multiple=True,
+            type=int,
+            help="Input vulnerability ID",
+        ),
     ]
-
-    @staticmethod
-    @click.command
-    @click.pass_context
-    @json_option
-    def post_entity(
-        ctx: click.Context,
-        url: str,
-        headers: List[str],
-        no_verify: bool,
-        show_headers: bool,
-        only_show_status_code: bool,
-        quiet: bool,
-        json_output: str,
-        **kwargs: Any
-    ) -> None:
-        """POST request to create specific entity via Rekono API.
-
-        Args:
-            ctx (click.Context): Click context.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-            kwargs (Any): Variable fields that will be sent as body
-        """
-        for no_null_field in ["process_id", "tool_id", "configuration_id"]:
-            if no_null_field in kwargs and not kwargs.get(no_null_field):  # Empty value
-                kwargs.pop(no_null_field)  # Remove empty values from body data
-        # Set scheduled_at field as ISO format
-        kwargs["scheduled_at"] = (
-            kwargs["scheduled_at"].astimezone().isoformat()
-            if kwargs.get("scheduled_at")
-            else None
-        )
-        ctx.invoke(
-            TasksCommand.post,
-            endpoint="/api/tasks/",
-            url=url,
-            headers=headers,
-            no_verify=no_verify,
-            body=json.dumps(kwargs),
-            show_headers=show_headers,
-            only_show_status_code=only_show_status_code,
-            quiet=quiet,
-            json_output=json_output,
-        )
+    # Options to filter entities
+    filter_options: ClassVar[list[Callable]] = [
+        *EntityCommand.filter_options,
+        project_filter,
+        target_filter,
+        process_filter,
+        configuration_filter,
+        tool_filter,
+        click.option(
+            "--intensity",
+            "intensity",
+            type=PositionChoice([t.value for t in IntensityRank]),
+            help="Filter by intensity",
+        ),
+    ]
 
 
 @click.group("tasks", cls=TasksCommand)

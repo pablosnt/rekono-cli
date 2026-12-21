@@ -1,85 +1,79 @@
 """CLI command to manage user profile."""
 
 import json
-from typing import List
+from collections.abc import Callable
+from typing import ClassVar
 
 import click
 
+from rekono.client.enums import NotificationScope
 from rekono.framework.commands.entity import EntityCommand
-from rekono.framework.options import json_option
 
 
 class ProfileCommand(EntityCommand):
     """CLI command to manage user profile."""
 
-    commands = ["get", "telegram"]  # CLI commands
+    supported_commands: ClassVar[list[str]] = [
+        "get",
+        "update",
+        "telegram",
+    ]  # CLI commands
     # Mapping between commands and methods
-    commands_mapping = {
-        "get": "get_profile",
+    commands_mapping: ClassVar[dict[str, str]] = {
+        "get": "get_single_entity",
+        "update": "put_single_entity",
         "telegram": "link_telegram_bot",
     }
+    single_id = None  # Profile endpoint doesn't need Id
     # Help messages for each command
-    help_messages = {
+    help_messages: ClassVar[dict[str, str]] = {
         "get": "Get current user profile",
+        "update": "Update current user profile",
         "telegram": "Link Telegram bot to current user",
     }
+    # Specific options for post and put
+    write_options: ClassVar[list[Callable]] = [
+        click.option(
+            "-e", "--email", "email", required=True, type=str, help="User email"
+        ),
+        click.option("--first-name", "first_name", type=str, help="User first name"),
+        click.option("--last-name", "last_name", type=str, help="User last name"),
+        click.option(
+            "--notification-scope",
+            "notification_scope",
+            type=click.Choice([t.value for t in NotificationScope]),
+            help="Executions and findings to be notified about",
+        ),
+        click.option(
+            "--email-notifications/--no-email-notifications",
+            "email_notifications",
+            default=None,
+            help="Receive notifications via email",
+        ),
+        click.option(
+            "--telegram-notifications/--no-telegram-notifications",
+            "telegram_notifications",
+            default=None,
+            help="Receive notifications via Telegram",
+        ),
+    ]
 
     @staticmethod
     @click.command
     @click.pass_context
-    @json_option
-    def get_profile(
-        ctx: click.Context,
-        url: str,
-        headers: List[str],
-        no_verify: bool,
-        show_headers: bool,
-        only_show_status_code: bool,
-        quiet: bool,
-        json_output: str,
-    ) -> None:
-        """Get current user profile.
-
-        Args:
-            ctx (click.Context): Click context.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-        """
-        ctx.invoke(
-            ProfileCommand.get,
-            endpoint="/api/profile/",
-            url=url,
-            headers=headers,
-            no_verify=no_verify,
-            parameters=[],
-            pagination=False,
-            show_headers=show_headers,
-            only_show_status_code=only_show_status_code,
-            quiet=quiet,
-            json_output=json_output,
-        )
-
-    @staticmethod  # type: ignore
-    @click.command
-    @click.pass_context
     @click.option(
-        "-t",
         "--token",
         "token",
-        required=True,
         type=str,
+        prompt="Telegram token",
+        hide_input=True,
         help="Token provided by Telegram bot",
     )
     def link_telegram_bot(
         ctx: click.Context,
         token: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,
@@ -99,7 +93,7 @@ class ProfileCommand(EntityCommand):
         """
         ctx.invoke(
             ProfileCommand.post,
-            endpoint="/api/profile/telegram-token/",
+            endpoint="/api/telegram/link/",
             url=url,
             headers=headers,
             no_verify=no_verify,

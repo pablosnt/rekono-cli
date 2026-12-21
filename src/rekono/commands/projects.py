@@ -1,12 +1,13 @@
 """CLI command to manage Project entities."""
 
-import json
-from typing import List
+from collections.abc import Callable
+from typing import ClassVar
 
 import click
 
 from rekono.framework.arguments import id_mandatory_argument
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.filters import tag_filter
 from rekono.framework.options import tags_option
 
 
@@ -14,7 +15,7 @@ class ProjectsCommand(EntityCommand):
     """CLI command to manage Project entities."""
 
     # CLI commands
-    commands = [
+    supported_commands: ClassVar[list[str]] = [
         "get",
         "create",
         "update",
@@ -23,7 +24,7 @@ class ProjectsCommand(EntityCommand):
         "remove-member",
     ]
     # Mapping between commands and methods
-    commands_mapping = {
+    commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
         "update": "put_entity",
@@ -32,7 +33,7 @@ class ProjectsCommand(EntityCommand):
         "remove-member": "remove_member",
     }
     # Help messages for each command
-    help_messages = {
+    help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all projects or one if ID is provided",
         "create": "Create project",
         "update": "Update project",
@@ -41,7 +42,7 @@ class ProjectsCommand(EntityCommand):
         "remove-member": "Remove member from project",
     }
     # Specific options for post and put
-    entity_options = [
+    write_options: ClassVar[list[Callable]] = [
         click.option(
             "-n", "--name", "name", required=True, type=str, help="Project name"
         ),
@@ -55,18 +56,24 @@ class ProjectsCommand(EntityCommand):
         ),
         tags_option,
     ]
+    # Options to filter entities
+    filter_options: ClassVar[list[Callable]] = [
+        *EntityCommand.filter_options,
+        tag_filter,
+        click.option("--member", "members", type=int, help="Filter by member ID"),
+    ]
 
-    @staticmethod  # type: ignore
+    @staticmethod
     @click.command
     @click.pass_context
     @id_mandatory_argument
-    @click.option("-u", "--user", "user", required=True, type=int, help="User ID")
+    @click.option("--user", "user", required=True, type=int, help="User ID")
     def add_member(
         ctx: click.Context,
         id: int,
         user: int,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,
@@ -87,27 +94,27 @@ class ProjectsCommand(EntityCommand):
         """
         ctx.invoke(
             ProjectsCommand.post,
-            endpoint=f"/api/projects/{id}/members/",
+            endpoint=f"/api/projects/{id}/members/{user}/",
             url=url,
             headers=headers,
             no_verify=no_verify,
-            body=json.dumps({"user": user}),
+            body=None,
             show_headers=show_headers,
             only_show_status_code=only_show_status_code,
             quiet=quiet,
         )
 
-    @staticmethod  # type: ignore
+    @staticmethod
     @click.command
     @click.pass_context
     @id_mandatory_argument
-    @click.option("-u", "--user", "user", required=True, type=int, help="User ID")
+    @click.option("--user", "user", required=True, type=int, help="User ID")
     def remove_member(
         ctx: click.Context,
         id: int,
         user: int,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,

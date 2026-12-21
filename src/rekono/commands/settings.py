@@ -1,61 +1,77 @@
 """CLI command to manage system settings."""
 
-from typing import List
+from collections.abc import Callable
+from typing import ClassVar
 
 import click
 
 from rekono.framework.commands.entity import EntityCommand
-from rekono.framework.options import json_option
 
 
 class SettingsCommand(EntityCommand):
+    """CLI command to manage any settings."""
+
+    supported_commands: ClassVar[list[str]] = ["get", "update"]  # CLI commands
+    # Mapping between commands and methods
+    commands_mapping: ClassVar[dict[str, str]] = {
+        "get": "get_single_entity",
+        "update": "put_single_entity",
+    }
+    # Help messages for each command
+    help_messages: ClassVar[dict[str, str]] = {
+        "get": "Get settings",
+        "update": "Update settings",
+    }
+
+
+class SystemSettingsCommand(SettingsCommand):
     """CLI command to manage system settings."""
 
-    commands = ["get"]  # CLI commands
-    commands_mapping = {"get": "get_settings"}  # Mapping between commands and methods
-    help_messages = {"get": "Get system settings"}  # Help messages for each command
-
-    @staticmethod
-    @click.command
-    @click.pass_context
-    @json_option
-    def get_settings(
-        ctx: click.Context,
-        url: str,
-        headers: List[str],
-        no_verify: bool,
-        show_headers: bool,
-        only_show_status_code: bool,
-        quiet: bool,
-        json_output: str,
-    ) -> None:
-        """Get current system settings.
-
-        Args:
-            ctx (click.Context): Click context.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-        """
-        ctx.invoke(
-            SettingsCommand.get,
-            endpoint="/api/system/1/",
-            url=url,
-            headers=headers,
-            no_verify=no_verify,
-            parameters=[],
-            pagination=False,
-            show_headers=show_headers,
-            only_show_status_code=only_show_status_code,
-            quiet=quiet,
-            json_output=json_output,
-        )
+    # Specific options for post and put
+    write_options: ClassVar[list[Callable]] = [
+        click.option(
+            "--max-file-size",
+            "max_uploaded_file_mb",
+            type=int,
+            help="Maximum size in MB of the uploaded files",
+        ),
+        click.option(
+            "--all-proxy", "all_proxy", type=str, help="Proxy for all requests"
+        ),
+        click.option("--http-proxy", "http_proxy", type=str, help="HTTP proxy"),
+        click.option("--https-proxy", "https_proxy", type=str, help="HTTPS proxy"),
+        click.option("--ftp-proxy", "ftp_proxy", type=str, help="FTP proxy"),
+        click.option(
+            "--no-proxy", "no_proxy", type=str, help="Hosts to reach without proxy"
+        ),
+        click.option(
+            "--auto-fix/--no-auto-fix",
+            "auto_fix_findings",
+            default=None,
+            help="Fix findings automatically when they are no longer detected",
+        ),
+    ]
 
 
-@click.group("settings", cls=SettingsCommand)
+class MonitorCommand(SettingsCommand):
+    """CLI command to manage monitor settings."""
+
+    # Specific options for post and put
+    write_options: ClassVar[list[Callable]] = [
+        click.option(
+            "--hour-span",
+            "hour_span",
+            type=click.IntRange(24, 168),
+            help="Hours between the executions of the monitor",
+        ),
+    ]
+
+
+@click.group("settings", cls=SystemSettingsCommand)
 def settings():
-    """Get system settings."""
+    """Manage system settings."""
+
+
+@click.group("monitor", cls=MonitorCommand)
+def monitor():
+    """Manage monitor settings."""

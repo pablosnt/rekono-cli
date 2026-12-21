@@ -1,7 +1,8 @@
 """CLI command to manage Wordlist entities."""
 
 import json
-from typing import Any, List
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 import click
 
@@ -14,14 +15,14 @@ class WordlistsCommand(EntityCommand):
     """CLI command to manage Wordlist entities."""
 
     # Help messages for each command
-    help_messages = {
+    help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all wordlists or one if ID is provided",
         "create": "Create wordlist",
         "update": "Update wordlist",
         "delete": "Delete wordlist",
     }
     # Specific options for post and put
-    entity_options = [
+    write_options: ClassVar[list[Callable]] = [
         click.option(
             "-n", "--name", "name", required=True, type=str, help="Wordlist name"
         ),
@@ -33,6 +34,16 @@ class WordlistsCommand(EntityCommand):
             default=WordlistType.ENDPOINT.value,
             type=click.Choice([t.value for t in WordlistType]),
             help="Wordlist name",
+        ),
+    ]
+    # Options to filter entities
+    filter_options: ClassVar[list[Callable]] = [
+        *EntityCommand.filter_options,
+        click.option(
+            "--type",
+            "type",
+            type=click.Choice([t.value for t in WordlistType]),
+            help="Filter by wordlist type",
         ),
     ]
 
@@ -51,13 +62,13 @@ class WordlistsCommand(EntityCommand):
     def post_entity(
         ctx: click.Context,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
         json_output: str,
-        **kwargs: Any
+        **kwargs: Any,
     ) -> None:
         """POST request to create specific entity via Rekono API.
 

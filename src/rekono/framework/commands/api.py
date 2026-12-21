@@ -1,7 +1,8 @@
 """Base Rekono CLI command to make API requests."""
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import List
+from typing import ClassVar
 
 import click
 
@@ -25,29 +26,35 @@ from rekono.framework.options import (
 class ApiCommand(RekonoCliCommand):
     """Base Rekono CLI command to make API requests."""
 
-    commands = ["get", "post", "put", "delete"]  # List of supported commands
+    # List of supported commands
+    supported_commands: ClassVar[list[str]] = [
+        "get",
+        "post",
+        "put",
+        "delete",
+    ]
     # Mapping between commands and methods
-    commands_mapping = {
+    commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get",
         "post": "post",
         "put": "put",
         "delete": "delete",
     }
     # Help messages for each command
-    help_messages = {
+    help_messages: ClassVar[dict[str, str]] = {
         "get": "GET request to Rekono API",
         "post": "POST request to Rekono API",
         "put": "PUT request to Rekono API",
         "delete": "DELETE request to Rekono API",
     }
     # API options for all commands
-    api_options = [
+    api_options: ClassVar[list[Callable]] = [
         url_option,
         headers_option,
         no_verify_option,
     ]
     # Display options for all commands
-    display_options = [
+    display_options: ClassVar[list[Callable]] = [
         show_headers_option,
         show_status_code_option,
         quiet_option,
@@ -62,9 +69,9 @@ class ApiCommand(RekonoCliCommand):
     def get(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
-        parameters: List[str],
+        parameters: list[str],
         pagination: bool,
         show_headers: bool,
         only_show_status_code: bool,
@@ -87,7 +94,7 @@ class ApiCommand(RekonoCliCommand):
         """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
         response_or_responses = client.get(
-            ApiCommand._get_endpoint(endpoint),
+            ApiCommand._parse_endpoint(endpoint),
             parameters=ApiCommand._parse_key_value_params(parameters),
             pagination=pagination,
         )
@@ -110,7 +117,7 @@ class ApiCommand(RekonoCliCommand):
     def post(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         body: str,
         filepath: str,
@@ -135,7 +142,7 @@ class ApiCommand(RekonoCliCommand):
         """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
         response = client.post(
-            ApiCommand._get_endpoint(endpoint),
+            ApiCommand._parse_endpoint(endpoint),
             ApiCommand._get_body(body),
             Path(filepath) if filepath else None,
         )
@@ -152,7 +159,7 @@ class ApiCommand(RekonoCliCommand):
     def put(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         body: str,
         show_headers: bool,
@@ -175,7 +182,7 @@ class ApiCommand(RekonoCliCommand):
         """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
         response = client.put(
-            ApiCommand._get_endpoint(endpoint), ApiCommand._get_body(body)
+            ApiCommand._parse_endpoint(endpoint), ApiCommand._get_body(body)
         )
         ApiCommand._display_responses(
             [response], show_headers, only_show_status_code, quiet
@@ -188,7 +195,7 @@ class ApiCommand(RekonoCliCommand):
     def delete(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,
@@ -206,7 +213,7 @@ class ApiCommand(RekonoCliCommand):
             quiet (bool): Don't display anything from response.
         """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
-        response = client.delete(ApiCommand._get_endpoint(endpoint))
+        response = client.delete(ApiCommand._parse_endpoint(endpoint))
         ApiCommand._display_responses(
             [response], show_headers, only_show_status_code, quiet
         )

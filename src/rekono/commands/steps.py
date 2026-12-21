@@ -1,27 +1,32 @@
 """CLI command to manage Step entities."""
 
+from collections.abc import Callable
+from typing import ClassVar
+
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.filters import configuration_filter, process_filter, tool_filter
 
 
 class StepsCommand(EntityCommand):
     """CLI command to manage Step entities."""
 
+    supported_commands: ClassVar[list[str]] = [
+        "get",
+        "create",
+        "delete",
+    ]  # CLI commands
     # Help messages for each command
-    help_messages = {
+    help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all steps or one if ID is provided",
         "create": "Create step",
-        "update": "Update step",
         "delete": "Delete step",
     }
     # Specific options for post and put
-    entity_options = [
+    write_options: ClassVar[list[Callable]] = [
         click.option(
-            "-p", "--process", "process", required=True, type=int, help="Process ID"
-        ),
-        click.option(
-            "-t", "--tool", "tool_id", required=True, type=int, help="Tool ID"
+            "-p", "--process", "process_id", required=True, type=int, help="Process ID"
         ),
         click.option(
             "-c",
@@ -31,14 +36,13 @@ class StepsCommand(EntityCommand):
             type=int,
             help="Configuration ID",
         ),
-        click.option(
-            "--priority",
-            "priority",
-            required=False,
-            default=1,
-            type=int,
-            help="Step priority within process",
-        ),
+    ]
+    # Options to filter entities
+    filter_options: ClassVar[list[Callable]] = [
+        *EntityCommand.filter_options,
+        process_filter,
+        configuration_filter,
+        tool_filter,
     ]
 
 

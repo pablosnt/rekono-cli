@@ -1,6 +1,6 @@
 """Rekono exceptions."""
 
-from typing import IO, Optional
+from typing import IO
 
 import click
 from click.exceptions import ClickException
@@ -8,7 +8,7 @@ from requests.models import Response
 
 
 class RekonoException(ClickException):
-    """Base exception for Rekono client"""
+    """Base exception for Rekono client."""
 
     def __init__(self, message: str, response: Response) -> None:
         """Exception constructor.
@@ -18,10 +18,9 @@ class RekonoException(ClickException):
             response (Response): Http response that causes the error.
         """
         self.response = response
-        self.message = message
         super().__init__(message)
 
-    def show(self, file: Optional[IO] = None) -> None:
+    def show(self, file: IO | None = None) -> None:
         """Show exception message using click.
 
         Args:

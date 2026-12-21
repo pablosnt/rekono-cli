@@ -1,6 +1,6 @@
 """Definition of base CLI arguments used by multiple commands."""
 
-from typing import Callable
+from collections.abc import Callable
 
 import click
 

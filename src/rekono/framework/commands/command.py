@@ -3,7 +3,9 @@
 import json
 import os
 import sys
-from typing import Any, Callable, Dict, List, Optional, Union, cast
+from collections.abc import Callable
+from copy import deepcopy
+from typing import Any, ClassVar
 from urllib.parse import urlparse
 
 import click
@@ -11,9 +13,10 @@ import requests
 from requests.models import Response
 
 from rekono.client.api import Rekono
+from rekono.framework.arguments import id_mandatory_argument
 
 
-class RekonoCliCommand(click.MultiCommand):
+class RekonoCliCommand(click.Group):
     """Base features for Rekono CLI command."""
 
     # Environment variables
@@ -21,15 +24,24 @@ class RekonoCliCommand(click.MultiCommand):
     api_token_env = "REKONO_TOKEN"  # nosec
     backend_url_env = "REKONO_URL"  # Environment variable to set backend
     # Initialization of variables
-    commands: List[str] = []  # List of supported commands
-    commands_mapping: Dict[str, str] = {}  # Mapping between commands and methods
-    default_mapping: Optional[str] = None  # Default method if mapping not found
-    help_messages: Dict[str, str] = {}  # Help messages for each command
-    api_options: List[Callable] = []  # API options for all commands
-    display_options: List[Callable] = []  # Display options for all commands
-    entity_options: List[Callable] = []  # Specific options for post and put
+    supported_commands: ClassVar[list[str]] = []  # List of supported commands
+    # Mapping between commands and methods
+    commands_mapping: ClassVar[dict[str, str]] = {}
+    default_mapping: str | None = None  # Default method if mapping not found
+    # Mapping between commands and API actions on one entity. For example, "unfix" is
+    # DELETE /api/<entities>/<id>/fix/, so its method is delete_entity and its action, fix
+    actions_mapping: ClassVar[dict[str, str]] = {}
+    endpoint: str | None = None  # API endpoint, only needed if name is different
+    id_type: click.ParamType = click.INT  # Type of the entity Ids
+    single_id: int | None = 1  # Id used when there is only one entity of its type
+    help_messages: ClassVar[dict[str, str]] = {}  # Help messages for each command
+    api_options: ClassVar[list[Callable]] = []  # API options for all commands
+    display_options: ClassVar[list[Callable]] = []  # Display options for all commands
+    write_options: ClassVar[list[Callable]] = []  # Specific options for post and put
+    create_options: ClassVar[list[Callable]] = []  # Specific options for post only
+    filter_options: ClassVar[list[Callable]] = []  # Specific options for get
 
-    def list_commands(self, ctx: click.Context) -> List[str]:
+    def list_commands(self, ctx: click.Context) -> list[str]:
         """Return list of CLI commands.
 
         Args:
@@ -38,9 +50,9 @@ class RekonoCliCommand(click.MultiCommand):
         Returns:
             List[str]: List of CLI commands.
         """
-        return self.commands
+        return [*self.supported_commands, *sorted(self.commands)]
 
-    def get_command(self, ctx: click.Context, cmd_name: str) -> Optional[click.Command]:
+    def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
         """Get CLI command by name.
 
         Args:
@@ -50,25 +62,36 @@ class RekonoCliCommand(click.MultiCommand):
         Returns:
             Optional[click.Command]: Click command.
         """
+        if cmd_name in self.commands:  # Nested command
+            return self.commands[cmd_name]
         # Get mapped method
         related_command_method = self.commands_mapping.get(
             cmd_name, self.default_mapping
         )
         if (
-            cmd_name in self.commands
+            cmd_name in self.supported_commands
             and related_command_method
             and hasattr(self, related_command_method)
         ):
-            # Get command method
-            command: click.Command = getattr(self, related_command_method)
+            # Copy command, because the same method can be shared by multiple commands
+            command: click.Command = deepcopy(getattr(self, related_command_method))
             command.help = self.help_messages.get(cmd_name)  # Set help message
-            if related_command_method in [
-                "post_entity",
-                "put_entity",
-            ]:
-                # POST or PUT entity request
-                # Set entity options
-                self._apply_command_options(command, self.entity_options)
+            if cmd_name in self.actions_mapping:
+                # Action on an existing entity, like "fork"
+                if related_command_method == "post_entity":
+                    # Require the Id here, because post_entity doesn't declare it
+                    self._apply_command_options(command, [id_mandatory_argument])
+            elif related_command_method == "post_entity":
+                self._apply_command_options(
+                    command, [*self.write_options, *self.create_options]
+                )
+            elif related_command_method in ["put_entity", "put_single_entity"]:
+                self._apply_command_options(command, self.write_options)
+            elif related_command_method == "get_entity":
+                self._apply_command_options(command, self.filter_options)
+            for param in command.params:
+                if param.name == "id":
+                    param.type = self.id_type  # Set type of the entity Id
             # Set base API options
             self._apply_command_options(command, self.api_options)
             # Set base display options
@@ -77,7 +100,7 @@ class RekonoCliCommand(click.MultiCommand):
         return None
 
     def _apply_command_options(
-        self, command: Callable, options: List[Callable]
+        self, command: Callable, options: list[Callable]
     ) -> Callable:
         """Apply multiple options to specific command.
 
@@ -107,14 +130,14 @@ class RekonoCliCommand(click.MultiCommand):
             click.echo(click.style("URL is invalid", fg="red"), err=True, color=True)
             url = click.prompt("URL", type=str)  # Ask user for base URL
             return cls._get_url(url)  # Retry URL validation
-        return f'{parser.scheme or "https"}://{parser.netloc}'
+        return f"{parser.scheme or 'https'}://{parser.netloc}"
 
     @staticmethod
-    def _parse_key_value_params(items: List[str]) -> Dict[str, str]:
+    def _parse_key_value_params(items: list[str] | None) -> dict[str, str]:
         """Parse key=value options.
 
         Args:
-            items (List[str]): List of key=value values.
+            items (Optional[List[str]]): List of key=value values.
 
         Returns:
             Dict[str, str]: Dictionary with all keys and values.
@@ -127,7 +150,7 @@ class RekonoCliCommand(click.MultiCommand):
         return data
 
     @staticmethod
-    def _get_body(body: Optional[str]) -> Optional[str]:
+    def _get_body(body: str | None) -> str | None:
         """Validate body value to be sent via HTTP.
 
         Args:
@@ -149,7 +172,7 @@ class RekonoCliCommand(click.MultiCommand):
         return body
 
     @staticmethod
-    def _get_endpoint(endpoint: str) -> str:
+    def _parse_endpoint(endpoint: str) -> str:
         """Get valid endpoint value without parameters or other URL information.
 
         Args:
@@ -162,14 +185,14 @@ class RekonoCliCommand(click.MultiCommand):
 
     @classmethod
     def _rekono_factory(
-        cls, url: str, no_verify: bool = False, headers: List[str] = []
+        cls, url: str, no_verify: bool = False, headers: list[str] | None = None
     ) -> Rekono:
         """Create Rekono client entity.
 
         Args:
             url (str): Base Rekono URL.
             no_verify (bool, optional): Disable TLS validation. Defaults to False.
-            headers (List[str], optional): Extra HTTP request headers. Defaults to [].
+            headers (Optional[List[str]], optional): Extra HTTP request headers. Defaults to None.
 
         Returns:
             Rekono: Rekono API client.
@@ -180,15 +203,15 @@ class RekonoCliCommand(click.MultiCommand):
             token = click.prompt("API token", type=str, hide_input=True)
         return Rekono(  # Create Rekono API client
             cls._get_url(url),  # Get valid Rekono URL
-            token=cast(str, token),
+            token=token,
             headers=cls._parse_key_value_params(headers),  # Get HTTP headers
             verify=not no_verify,
         )
 
     @staticmethod
     def _get_data_from_responses(
-        responses: List[Response],
-    ) -> Union[List[Dict[str, Any]], Dict[str, Any]]:
+        responses: list[Response],
+    ) -> list[dict[str, Any]] | dict[str, Any]:
         """Get data from Rekono API responses.
 
         Args:
@@ -216,7 +239,7 @@ class RekonoCliCommand(click.MultiCommand):
     @classmethod
     def _display_responses(
         cls,
-        responses: List[Response],
+        responses: list[Response],
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
@@ -256,7 +279,7 @@ class RekonoCliCommand(click.MultiCommand):
             click.echo(json.dumps(data, ensure_ascii=True, indent=4))
 
     @classmethod
-    def _save_output(cls, responses: List[Response], filepath: Optional[str]) -> None:
+    def _save_output(cls, responses: list[Response], filepath: str | None) -> None:
         """Save responses content in JSON file.
 
         Args:
