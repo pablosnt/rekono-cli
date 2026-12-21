@@ -35,3 +35,9 @@ include = ["rekono*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "rekono.VERSION" }
+
+[tool.coverage.report]
+omit = [
+    "tests/*",
+    "src/rekono/client/*",
+]

@@ -4,32 +4,34 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
   publish-release:
     name: Publish Release
     runs-on: ubuntu-latest
     environment: Release
-    defaults:
-      run:
-        working-directory: ./src
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Harden the runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
-          fetch-depth: 0
+          egress-policy: audit
 
-      - uses: actions/setup-python@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: '3.7'
+          persist-credentials: false
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          enable-cache: false
 
       - name: Build Python package
-        run: |
-          python3 -m pip install twine
-          python3 -m pip install -r requirements.txt
-          python3 setup.py sdist
-      
-      - name: Upload package to PyPi
-        run: twine upload dist/*
+        run: uv build --sdist
+
+      - name: Upload package to PyPI
+        run: uv publish # zizmor: ignore[use-trusted-publishing] PyPI token is used instead
         env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}
