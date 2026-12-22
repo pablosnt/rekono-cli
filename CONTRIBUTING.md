@@ -1,75 +1,100 @@
-**Thank you for making Rekono greater!**
-
+# Contributing to Rekono CLI
 
 ## Branches
 
-**Create Pull Requests to the `develop` branch of this project**. All the Pull Requests should be reviewed and approved before been merged and after that, your code will be included in the next release.
+- **Features and bug fixes** go to `develop`, from a `feature/...` or `bugfix/...` branch.
+- **Hotfixes** for a released version go to `main`, from a `hotfix/...` branch, and are merged back into `develop`.
 
 ```mermaid
 gitGraph
     commit
-    commit tag: "1.0.0"
+    commit tag: "2.0.0"
     branch develop
     checkout develop
-    commit
-    commit
     branch feature/new-contribution
     checkout feature/new-contribution
     commit
     checkout develop
     merge feature/new-contribution
+    checkout main
+    branch hotfix/urgent-fix
+    checkout hotfix/urgent-fix
     commit
     checkout main
-    merge develop tag: "1.1.0"
+    merge hotfix/urgent-fix tag: "2.0.1"
+    checkout develop
+    merge main
+    checkout main
+    merge develop tag: "2.1.0"
 ```
-
-
 
 ## Development environment
 
-You can follow the [from source installation](https://github.com/pablosnt/rekono-cli#from-source) installation guide to prepare your development environment.
+### Requirements
 
+- Python 3.11+ with [uv](https://docs.astral.sh/uv/)
+- A [Rekono](https://github.com/pablosnt/rekono) instance, only to try your changes against a real API
 
-### Unit Tests
+### Configuration
 
-Unit tests can be executed using this command:
+Set the `REKONO_URL` and `REKONO_TOKEN` environment variables to avoid passing them in every command, and `REKONO_NO_VERIFY=true` if your Rekono instance uses the default self-signed certificate.
 
-```
-# pwd: src/
-coverage run -m pytest
-```
+### CLI
 
-New Rekono contributions should tested using unit tests.
+```bash
+# Install dependencies
+uv sync --locked
 
-
-### CI/CD
-
-This project has the following checks in _Continuous Integration_:
-
-1. `Code style`: check the source code style using `mypy` and `flake8`.
-
-2. `SAST`: scan source code using `semgrep` to find vulnerabilities. This is a Static Application Security Testing.
-
-3. `Secrets scanning`: check the source code using `detect-secrets` to find leaked passwords, tokens or other credentials that could be exposed.
-
-4. `Unit testing`: check if the project works executing the unit tests.
-
-5. `Snyk`: check the project dependencies to find libraries with known vulnerabilities. This is a Software Composition Analysis (SCA).
-
-**All CI/CD checks should be passed before merging any Pull Request**, so it's advised to install the pre-commit hooks in your local repositories to check your changes before commit them:
-
-```
-# pwd: root directory
-python3 -m pip install pre-commit
-pre-commit install
+# Run the CLI from source
+uv run rekono-cli --help
 ```
 
+## Agentic Development
 
-### Way of Code
+The [pablosnt/skills](https://github.com/pablosnt/skills) repository has skills specialized in Rekono development that make coding with agents much more accurate. `skills-lock.json` pins every skill this project uses, and they are installed into your environment with:
 
-There are some guidelines to keep the code clean and ensure the correct working of the application:
+```bash
+npx skills@latest experimental_install
+```
 
-- Keep code style
-- Comment your code, specially classes and methods.
-- Make unit tests for all your code to ensure its correct working.
-- Don't include code vulnerabilities or vulnerable libraries.
+## Code style
+
+Install the pre-commit hooks once, so the formatters and linters run before every commit:
+
+```bash
+python3 -m pip install pre-commit && pre-commit install
+```
+
+The formatters and linters can be executed manually with:
+
+```bash
+uvx ruff format
+uvx ruff check --fix
+uvx ruff check --select I --fix
+uvx flake8 .
+```
+
+**All the code in `src/` needs docstrings following the [Google style guide](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)**. You can use the [rekono-docstrings](#agentic-development) skill to generate them faster.
+
+## Unit tests
+
+```bash
+uv run coverage run -m pytest
+uv run coverage report -m --skip-covered
+```
+
+The tests mock the HTTP requests, so no Rekono instance is needed to run them. **New code needs unit tests, and the total coverage has to stay above 95%**, which is checked in CI.
+
+## Way of code
+
+- Keep the code style, and reuse what is already there instead of duplicating it
+- Keep it simple. Don't overcomplicate the code
+- Document the code in `src/`
+- Add an entry to the [CHANGELOG](CHANGELOG.md) with your change
+- Test your code, and keep the coverage above 95%
+- Rekono is a cybersecurity project, don't introduce vulnerabilities or vulnerable dependencies
+- Don't report a vulnerability in a public pull request or issue, follow the [security policy](SECURITY.md) instead
+- All pull requests need to pass the CI checks and be approved before being merged
+
+
+Thank you for making Rekono CLI better! :heart:
