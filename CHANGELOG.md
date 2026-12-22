@@ -3,6 +3,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-22
+
+### Added
+
+- [**BREAKING**] Adapt all the commands, options and filters to the Rekono 2.0 API (https://github.com/pablosnt/rekono-cli/issues/63)
+- `version` command to get the CLI and Rekono versions (https://github.com/pablosnt/rekono-cli/issues/63)
+- `REKONO_NO_VERIFY` environment variable to disable the TLS verification (https://github.com/pablosnt/rekono-cli/issues/63)
+- Support for Rekono instances served under a subpath like `https://host/rekono` (https://github.com/pablosnt/rekono-cli/issues/63)
+- Official Docker images published in Docker Hub for `linux/amd64` and `linux/arm64` (https://github.com/pablosnt/rekono-cli/issues/64)
+
+### Changed
+
+- [**BREAKING**] Default Rekono URL changed from `http://127.0.0.1:8000` to `https://localhost` (https://github.com/pablosnt/rekono-cli/issues/63)
+- [**BREAKING**] Entity `get` commands return only the first page by default, configurable with the `--page`, `--limit` and `--all-pages` options (https://github.com/pablosnt/rekono-cli/issues/63)
+- Add timeouts to the Rekono API requests (https://github.com/pablosnt/rekono-cli/issues/63)
+- Upgrade required `Python` version to `3.11` (https://github.com/pablosnt/rekono-cli/issues/63)
+- Use `uv` as package manager (https://github.com/pablosnt/rekono-cli/issues/63)
+- Upgrade `click` version to `8.5.1` (https://github.com/pablosnt/rekono-cli/issues/63)
+
+### Security
+
+- Upgrade `requests` version to `2.34.2` (https://github.com/pablosnt/rekono-cli/issues/63)
+
+
 ## [2.0.1] - 2023-05-31
 
 ### Security
