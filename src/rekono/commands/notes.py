@@ -24,9 +24,8 @@ class NotesCommand(EntityCommand):
         "update",
         "delete",
         "fork",
-    ]  # CLI commands
+    ]
     actions_mapping: ClassVar[dict[str, str]] = {"fork": "fork"}
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all notes or one if ID is provided",
         "create": "Create note",
@@ -34,7 +33,6 @@ class NotesCommand(EntityCommand):
         "delete": "Delete note",
         "fork": "Create own copy of public note",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-p", "--project", "project", type=int, required=True, help="Project ID"
@@ -69,7 +67,6 @@ class NotesCommand(EntityCommand):
         ),
         click.option("--exploit", "exploit_id", type=int, help="Related exploit ID"),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

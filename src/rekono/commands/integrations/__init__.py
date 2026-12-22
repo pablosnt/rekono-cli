@@ -18,14 +18,12 @@ from rekono.framework.commands.entity import EntityCommand
 class IntegrationsCommand(EntityCommand):
     """CLI command to manage Integration entities."""
 
-    supported_commands: ClassVar[list[str]] = ["get", "update"]  # CLI commands
+    supported_commands: ClassVar[list[str]] = ["get", "update"]
     id_type = click.STRING  # Integrations are identified by their key
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all integrations or one if ID is provided",
         "update": "Enable or disable integration",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--enabled/--disabled",
@@ -35,7 +33,6 @@ class IntegrationsCommand(EntityCommand):
             help="Enable or disable integration",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         click.option(
@@ -52,7 +49,6 @@ def integrations():
     """Manage integrations."""
 
 
-# Add CLI command of each platform
 integrations.add_command(cvecrowd)
 integrations.add_command(defectdojo)
 integrations.add_command(nvdnist)

@@ -12,8 +12,7 @@ from rekono.framework.filters import project_filter, target_filter
 class InputParametersCommand(EntityCommand):
     """CLI command to manage input parameters."""
 
-    supported_commands: ClassVar[list[str]] = ["get", "create"]  # CLI commands
-    # Options to filter entities
+    supported_commands: ClassVar[list[str]] = ["get", "create"]
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,
@@ -25,12 +24,10 @@ class InputTechnologiesCommand(InputParametersCommand):
     """CLI command to manage InputTechnology entities."""
 
     endpoint = "/api/parameters/technologies/"
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all input technologies or one if ID is provided",
         "create": "Create input technology",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-n", "--name", "name", type=str, required=True, help="Technology name"
@@ -43,12 +40,10 @@ class InputVulnerabilitiesCommand(InputParametersCommand):
     """CLI command to manage InputVulnerability entities."""
 
     endpoint = "/api/parameters/vulnerabilities/"
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all input vulnerabilities or one if ID is provided",
         "create": "Create input vulnerability",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option("--cve", "cve", type=str, required=True, help="Vulnerability CVE"),
     ]

@@ -12,7 +12,6 @@ from rekono.framework.filters import host_filter, port_filter, technology_filter
 class CredentialsCommand(TriageFindingsCommand):
     """CLI command to manage Credential entities."""
 
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *TriageFindingsCommand.filter_options,
         host_filter,

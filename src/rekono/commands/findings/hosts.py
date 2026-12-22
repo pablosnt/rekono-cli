@@ -12,7 +12,6 @@ from rekono.commands.findings.base import FindingsCommand
 class HostsCommand(FindingsCommand):
     """CLI command to manage Host entities."""
 
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *FindingsCommand.filter_options,
         click.option(

@@ -14,7 +14,6 @@ from rekono.framework.types import PositionChoice
 class VulnerabilitiesCommand(TriageFindingsCommand):
     """CLI command to manage Vulnerability entities."""
 
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *TriageFindingsCommand.filter_options,
         host_filter,

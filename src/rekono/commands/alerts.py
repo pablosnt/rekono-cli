@@ -22,8 +22,7 @@ class AlertsCommand(EntityCommand):
         "disable",
         "subscribe",
         "unsubscribe",
-    ]  # CLI commands
-    # Mapping between commands and methods
+    ]
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
@@ -38,7 +37,6 @@ class AlertsCommand(EntityCommand):
         "subscribe": "subscription",
         "unsubscribe": "subscription",
     }
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all alerts or one if ID is provided",
         "create": "Create alert",
@@ -49,13 +47,11 @@ class AlertsCommand(EntityCommand):
         "subscribe": "Subscribe current user to alert",
         "unsubscribe": "Unsubscribe current user from alert",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-v", "--value", "value", type=str, help="Value that triggers the alert"
         ),
     ]
-    # Specific options for post only
     create_options: ClassVar[list[Callable]] = [
         click.option(
             "-p", "--project", "project", type=int, required=True, help="Project ID"
@@ -76,7 +72,6 @@ class AlertsCommand(EntityCommand):
             help="Subscribe all project members",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

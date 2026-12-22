@@ -1,4 +1,4 @@
-"""Rekono API."""
+"""HTTP client for the Rekono API."""
 
 import json
 from collections.abc import Callable
@@ -6,60 +6,76 @@ from pathlib import Path
 from typing import Any
 
 import requests
+import urllib3
 from requests.adapters import HTTPAdapter, Retry
-from requests.exceptions import ConnectTimeout, RetryError
+from requests.exceptions import ConnectionError, ConnectTimeout, RetryError
 from requests.models import Response
 
 from rekono.client.exceptions import AuthenticationError, AuthorizationError
 
 
 class Rekono:
-    """Rekono API."""
+    """HTTP client for the Rekono API.
 
-    timeout = (5, 30)  # Seconds to wait for the connection and for the response
+    Requests are retried on connection errors and, except for POST, also on
+    throttling and server errors.
+
+    Attributes:
+        timeout: Seconds to wait for the connection and for the response.
+        url: Base URL that is prepended to all the endpoints.
+        token: API token, or None if only public endpoints will be called.
+        headers: HTTP headers sent in all the requests, including the API token.
+        verify: False if the TLS certificate of the server isn't verified.
+        session: HTTP session where the retries are configured.
+    """
+
+    timeout = (5, 30)
 
     def __init__(
         self,
         url: str,
-        token: str,
+        token: str | None = None,
         headers: dict[str, str] | None = None,
         verify: bool = True,
     ) -> None:
-        """Rekono API client constructor.
+        """Configure the HTTP session and the common headers.
 
         Args:
-            url (str): Base Rekono URL.
-            token (str): API token for Rekono authentication. Defaults to None.
-            headers (Optional[Dict[str, str]], optional): Extra HTTP request headers. Defaults to None.
-            verify (bool, optional): Indicates if TLS verification should be performed or not. Defaults to True.
-
-        Raises:
-            AuthenticationError: Authentication error during basic authentication attempt.
+            url: Base Rekono URL, without the API path.
+            token: API token, not needed for public endpoints.
+            headers: Extra HTTP headers to send in all the requests.
+            verify: Verify the TLS certificate. If False, the related warnings are
+                disabled for the whole process.
         """
         self.url = url
         self.token = token
-        self.headers = {**(headers or {}), "Authorization": f"Token {self.token}"}
+        self.headers = {**(headers or {})}
+        if self.token:
+            self.headers["Authorization"] = f"Token {self.token}"
         self.verify = verify
-        self.session = requests.Session()  # Configure retries of HTTP requests
+        if not self.verify:
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        self.session = requests.Session()
         retries = Retry(
             total=5, backoff_factor=0.1, status_forcelist=[429, 500, 502, 503, 504]
         )
         self.session.mount(self.url, HTTPAdapter(max_retries=retries))
 
     def _get_endpoint(self, endpoint: str) -> str:
-        """Get valid Rekono endpoint from the provided value.
+        """Get the endpoint in the format expected by the Rekono API.
 
         Args:
-            endpoint (str): Endpoint provided.
+            endpoint: Endpoint path, like "/api/tools/", "/tools" or "tools". If the
+                prefix is included, it must start with a slash.
 
         Returns:
-            str: Valid Rekono endpoint.
+            The endpoint path in /api/<endpoint>/ format.
         """
-        if not endpoint.startswith("/api/"):  # If endpoint doesn't start by /api/
+        if not endpoint.startswith("/api/"):
             endpoint = endpoint.removeprefix("/")
-            endpoint = "/api/" + endpoint  # Add /api/ prefix to the endpoint
-        if not endpoint.endswith("/"):  # If endpoint doesn't end by slash
-            endpoint += "/"  # Add slash suffix to the endpoint
+            endpoint = "/api/" + endpoint
+        if not endpoint.endswith("/"):
+            endpoint += "/"
         return endpoint
 
     def _request(
@@ -70,31 +86,30 @@ class Rekono:
         body: str | None = None,
         files: dict[str, Any] | None = None,
     ) -> Response:
-        """Perform HTTP request to Rekono API.
+        """Perform an HTTP request to the Rekono API.
 
         Args:
-            method (Callable): HTTP method to use.
-            endpoint (str): Endpoint to call.
-            parameters (Optional[Dict[str, Any]], optional): Query parameters to send. Defaults to None.
-            body (Optional[str], optional): Body to send. Defaults to None.
-            files (Optional[Dict[str, Any]], optional): Files to send. Defaults to None.
-
-        Raises:
-            AuthenticationError: Unauthenticated, API token is invalid
-            AuthorizationError: Unauthorized, user hasn't required permissions.
+            method: Session method that performs the request, like session.get.
+            endpoint: Endpoint to call, with or without the /api/ prefix.
+            parameters: Query parameters to send.
+            body: JSON body or, if there are files, the form fields sent with them.
+            files: Files to send as multipart form, by field name.
 
         Returns:
-            Response: HTTP response.
+            The API response, whose status is never an error.
+
+        Raises:
+            AuthenticationError: The API token is missing or invalid.
+            AuthorizationError: The user doesn't have the required permissions.
+            requests.HTTPError: The API returned any other error status.
         """
         if files:
-            # If files provided, remove Content-Type
+            # Let requests set the multipart Content-Type, as it includes the boundary
             self.headers.pop("Content-Type", None)
         else:
-            # If not, set application/json
             self.headers["Content-Type"] = "application/json"
-        url = self.url + self._get_endpoint(endpoint)  # Prepare URL to call
+        url = self.url + self._get_endpoint(endpoint)
         try:
-            # First attempt
             response = method(
                 url,
                 params=parameters,
@@ -105,8 +120,9 @@ class Rekono:
                 timeout=self.timeout,
             )
         except (ConnectionError, RetryError, ConnectTimeout):
-            # Unexpected error during HTTP request
-            # Second attempt
+            # Try it once more after exhausting the retries of the session
+            for file in (files or {}).values():
+                file.seek(0)  # The first attempt has already read the files
             response = method(
                 url,
                 params=parameters,
@@ -116,9 +132,9 @@ class Rekono:
                 verify=self.verify,
                 timeout=self.timeout,
             )
-        if response.status_code == 401:  # Unauthenticated
+        if response.status_code == 401:
             raise AuthenticationError(response)
-        elif response.status_code == 403:  # Access Denied
+        elif response.status_code == 403:
             raise AuthorizationError(response)
         else:
             response.raise_for_status()
@@ -130,59 +146,60 @@ class Rekono:
         parameters: dict[str, Any] | None = None,
         pagination: bool = False,
     ) -> list[Response] | Response:
-        """GET request to Rekono API.
+        """Perform a GET request to the Rekono API.
 
         Args:
-            endpoint (str): Endpoint to call.
-            parameters (Optional[Dict[str, Any]], optional): Query parameters to send. Defaults to None.
-            pagination (bool, optional): Enables iteration over all API pages. Defaults to False.
-
-        Raises:
-            AuthenticationError: Unauthenticated, API token is invalid
-            AuthorizationError: Unauthorizated, user doesn't have required permissions.
+            endpoint: Endpoint to call, with or without the /api/ prefix.
+            parameters: Query parameters to send.
+            pagination: Request all the pages instead of only the first one.
 
         Returns:
-            Union[List[Response], Response]: HTTP responses if pagination is enabled or one HTTP response if not.
+            One response per page if pagination is enabled, even if there is only one
+            page. Otherwise, the response itself.
+
+        Raises:
+            AuthenticationError: The API token is missing or invalid.
+            AuthorizationError: The user doesn't have the required permissions.
+            requests.HTTPError: The API returned any other error status.
         """
-        if not pagination:  # Pagination is disabled
-            # Perform only one GET request
+        if not pagination:
             return self._request(self.session.get, endpoint, parameters=parameters)
-        page = 1  # Start page number
-        limit = 100  # Page size (max is 1000)
+        page = 1
+        limit = 100  # The API allows up to 1000
         responses = []
         while True:
-            # Paginated GET request
             response = self._request(
                 self.session.get,
                 endpoint,
                 parameters={**(parameters or {}), "page": page, "limit": limit},
             )
-            responses.append(response)  # Save HTTP response
+            responses.append(response)
             body = response.json()
             if not body or "count" not in body or page * limit >= body["count"]:
                 break
-            page += 1  # Increase page number
+            page += 1
         return responses
 
     def post(
         self, endpoint: str, body: str | None = None, filepath: Path | None = None
     ) -> Response:
-        """POST request to Rekono API.
+        """Perform a POST request to the Rekono API.
 
         Args:
-            endpoint (str): Endpoint to call.
-            body (Optional[str], optional): Body to send. Defaults to None.
-            filepath (Optional[str], optional): File to send. Defaults to None.
-
-        Raises:
-            AuthenticationError: Unauthenticated, API token is invalid
-            AuthorizationError: Unauthorizated, user doesn't have required permissions.
+            endpoint: Endpoint to call, with or without the /api/ prefix.
+            body: JSON body. If there is a file, its fields are sent as form data.
+            filepath: File to upload. It's ignored if it isn't an existing file.
 
         Returns:
-            Response: HTTP response.
+            The API response, whose status is never an error.
+
+        Raises:
+            AuthenticationError: The API token is missing or invalid.
+            AuthorizationError: The user doesn't have the required permissions.
+            requests.HTTPError: The API returned any other error status.
         """
-        if filepath and filepath.is_file():  # If filepath is provided
-            with filepath.open("rb") as file:  # Read file
+        if filepath and filepath.is_file():
+            with filepath.open("rb") as file:
                 return self._request(
                     self.session.post,
                     endpoint,
@@ -192,32 +209,34 @@ class Rekono:
         return self._request(self.session.post, endpoint, body=body)
 
     def put(self, endpoint: str, body: str | None = None) -> Response:
-        """PUT request to Rekono API.
+        """Perform a PUT request to the Rekono API.
 
         Args:
-            endpoint (str): Endpoint to call.
-            body (Optional[str], optional): Body to send. Defaults to None.
-
-        Raises:
-            AuthenticationError: Unauthenticated, API token is invalid
-            AuthorizationError: Unauthorizated, user doesn't have required permissions.
+            endpoint: Endpoint to call, with or without the /api/ prefix.
+            body: JSON body.
 
         Returns:
-            Response: HTTP response.
+            The API response, whose status is never an error.
+
+        Raises:
+            AuthenticationError: The API token is missing or invalid.
+            AuthorizationError: The user doesn't have the required permissions.
+            requests.HTTPError: The API returned any other error status.
         """
         return self._request(self.session.put, endpoint, body=body)
 
     def delete(self, endpoint: str) -> Response:
-        """DELETE request to Rekono API.
+        """Perform a DELETE request to the Rekono API.
 
         Args:
-            endpoint (str): Endpoint to call.
-
-        Raises:
-            AuthenticationError: Unauthenticated, API token is invalid
-            AuthorizationError: Unauthorizated, user doesn't have required permissions.
+            endpoint: Endpoint to call, with or without the /api/ prefix.
 
         Returns:
-            Response: HTTP response.
+            The API response, whose status is never an error.
+
+        Raises:
+            AuthenticationError: The API token is missing or invalid.
+            AuthorizationError: The user doesn't have the required permissions.
+            requests.HTTPError: The API returned any other error status.
         """
-        return self._request(self.session.delete, endpoint)  # Perform DELETE request
+        return self._request(self.session.delete, endpoint)

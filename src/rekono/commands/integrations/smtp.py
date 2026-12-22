@@ -11,7 +11,6 @@ from rekono.commands.settings import SettingsCommand
 class SmtpCommand(SettingsCommand):
     """CLI command to manage SMTP settings."""
 
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option("--host", "host", type=str, help="SMTP server"),
         click.option("--port", "port", type=click.IntRange(0, 65535), help="SMTP port"),

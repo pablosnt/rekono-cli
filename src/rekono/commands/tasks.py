@@ -20,28 +20,24 @@ from rekono.framework.types import IsoDateTime, PositionChoice
 class TasksCommand(EntityCommand):
     """CLI command to manage Task entities."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = [
         "get",
         "create",
         "cancel",
         "repeat",
     ]
-    # Mapping between commands and methods
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
         "cancel": "delete_entity",
     }
     actions_mapping: ClassVar[dict[str, str]] = {"repeat": "repeat"}
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all tasks or one if ID is provided",
         "create": "Create task",
         "cancel": "Cancel task execution",
         "repeat": "Repeat task execution",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-t", "--target", "target_id", required=True, type=int, help="Target ID"
@@ -124,7 +120,6 @@ class TasksCommand(EntityCommand):
             help="Input vulnerability ID",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

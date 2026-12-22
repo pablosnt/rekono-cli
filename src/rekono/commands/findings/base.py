@@ -28,21 +28,17 @@ from rekono.framework.filters import (
 class FindingsCommand(EntityCommand):
     """CLI command to manage findings entities."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = ["get", "fix", "unfix"]
-    # Mapping between commands and methods
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "unfix": "delete_entity",
     }
     actions_mapping: ClassVar[dict[str, str]] = {"fix": "fix", "unfix": "fix"}
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all findings or one if ID is provided",
         "fix": "Mark finding as fixed",
         "unfix": "Mark finding as not fixed",
     }
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,
@@ -61,22 +57,18 @@ class FindingsCommand(EntityCommand):
 class TriageFindingsCommand(FindingsCommand):
     """CLI command to manage findings entities that can be triaged."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = [
         *FindingsCommand.supported_commands,
         "triage",
     ]
-    # Mapping between commands and methods
     commands_mapping: ClassVar[dict[str, str]] = {
         **FindingsCommand.commands_mapping,
         "triage": "put_entity",
     }
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         **FindingsCommand.help_messages,
         "triage": "Triage finding",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--status",
@@ -89,7 +81,6 @@ class TriageFindingsCommand(FindingsCommand):
             "-c", "--comment", "triage_comment", type=str, help="Triage comment"
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *FindingsCommand.filter_options,
         triage_filter,

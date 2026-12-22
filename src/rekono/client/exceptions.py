@@ -1,4 +1,7 @@
-"""Rekono exceptions."""
+"""Errors returned by the Rekono API.
+
+They are Click exceptions, so the CLI shows them as messages without traceback.
+"""
 
 from typing import IO
 
@@ -8,47 +11,51 @@ from requests.models import Response
 
 
 class RekonoException(ClickException):
-    """Base exception for Rekono client."""
+    """Error returned by the Rekono API.
+
+    Attributes:
+        response: HTTP response that caused the error.
+    """
 
     def __init__(self, message: str, response: Response) -> None:
-        """Exception constructor.
+        """Initialize the error.
 
         Args:
-            message (str): Error message.
-            response (Response): Http response that causes the error.
+            message: Text shown to the user.
+            response: HTTP response that caused the error.
         """
         self.response = response
         super().__init__(message)
 
     def show(self, file: IO | None = None) -> None:
-        """Show exception message using click.
+        """Show the message in red via standard error.
 
         Args:
-            file (Optional[IO], optional): Defaults to None.
+            file: Ignored, it's only accepted for compatibility with Click.
         """
         click.echo(click.style(self.message, fg="red"), err=True, color=True)
 
 
 class AuthenticationError(RekonoException):
-    """Authentication error during Rekono API request."""
+    """Missing or invalid API token."""
 
     def __init__(self, response: Response) -> None:
-        """Exception constructor.
+        """Initialize the error with a fixed message.
 
         Args:
-            response (Response): Http response that causes the error.
+            response: HTTP response with the 401 status.
         """
         super().__init__("Unauthorized: Invalid Rekono API token", response)
 
 
 class AuthorizationError(RekonoException):
-    """Authorization error during Rekono API request."""
+    """Lack of permissions to perform the requested action."""
 
     def __init__(self, response: Response) -> None:
-        """Exception constructor.
+        """Initialize the error with a fixed message.
 
         Args:
-            response (Response): Http response that causes the error.
+            response: HTTP response with the 403 status.
         """
         super().__init__(
             "Unauthorized: User hasn't required permissions to perform this action",

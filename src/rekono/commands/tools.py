@@ -11,12 +11,10 @@ from rekono.framework.commands.entity import EntityCommand
 class ToolsCommand(EntityCommand):
     """CLI command to manage Tool entities."""
 
-    supported_commands: ClassVar[list[str]] = ["get"]  # CLI commands
-    # Help messages for each command
+    supported_commands: ClassVar[list[str]] = ["get"]
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all tools or one if ID is provided",
     }
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         click.option(

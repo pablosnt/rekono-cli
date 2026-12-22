@@ -13,19 +13,16 @@ from rekono.framework.filters import project_filter, target_filter, target_port_
 class AuthenticationsCommand(EntityCommand):
     """CLI command to manage Authentication entities."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = [
         "get",
         "create",
         "delete",
     ]
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all authentications or one if ID is provided",
         "create": "Create authentication",
         "delete": "Delete authentication",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-p",
@@ -56,7 +53,6 @@ class AuthenticationsCommand(EntityCommand):
             help="Authentication type",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

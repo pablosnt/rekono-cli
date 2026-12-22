@@ -17,21 +17,18 @@ class ProfileCommand(EntityCommand):
         "get",
         "update",
         "telegram",
-    ]  # CLI commands
-    # Mapping between commands and methods
+    ]
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_single_entity",
         "update": "put_single_entity",
         "telegram": "link_telegram_bot",
     }
     single_id = None  # Profile endpoint doesn't need Id
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get current user profile",
         "update": "Update current user profile",
         "telegram": "Link Telegram bot to current user",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-e", "--email", "email", required=True, type=str, help="User email"
@@ -79,17 +76,17 @@ class ProfileCommand(EntityCommand):
         only_show_status_code: bool,
         quiet: bool,
     ) -> None:
-        """Link user account to Telegram chat.
+        """Link the current user to a Telegram chat.
 
         Args:
-            ctx (click.Context): Click context.
-            token (str): Temporal token provided by Rekono bot.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
+            ctx: Context of the current command.
+            token: Temporary token provided by the Telegram bot.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
         """
         ctx.invoke(
             ProfileCommand.post,

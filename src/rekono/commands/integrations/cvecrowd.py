@@ -11,7 +11,6 @@ from rekono.commands.settings import SettingsCommand
 class CveCrowdCommand(SettingsCommand):
     """CLI command to manage CVE Crowd settings."""
 
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--trending-days",

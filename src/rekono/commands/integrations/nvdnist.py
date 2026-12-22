@@ -11,7 +11,6 @@ from rekono.commands.settings import SettingsCommand
 class NvdNistCommand(SettingsCommand):
     """CLI command to manage NVD NIST settings."""
 
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--api-token",

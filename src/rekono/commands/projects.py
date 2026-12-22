@@ -14,7 +14,6 @@ from rekono.framework.options import tags_option
 class ProjectsCommand(EntityCommand):
     """CLI command to manage Project entities."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = [
         "get",
         "create",
@@ -23,7 +22,6 @@ class ProjectsCommand(EntityCommand):
         "add-member",
         "remove-member",
     ]
-    # Mapping between commands and methods
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
@@ -32,7 +30,6 @@ class ProjectsCommand(EntityCommand):
         "add-member": "add_member",
         "remove-member": "remove_member",
     }
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all projects or one if ID is provided",
         "create": "Create project",
@@ -41,7 +38,6 @@ class ProjectsCommand(EntityCommand):
         "add-member": "Add member to project",
         "remove-member": "Remove member from project",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-n", "--name", "name", required=True, type=str, help="Project name"
@@ -56,7 +52,6 @@ class ProjectsCommand(EntityCommand):
         ),
         tags_option,
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         tag_filter,
@@ -79,18 +74,18 @@ class ProjectsCommand(EntityCommand):
         only_show_status_code: bool,
         quiet: bool,
     ) -> None:
-        """Add user as member to project.
+        """Add a user to a project.
 
         Args:
-            ctx (click.Context): Click context.
-            id (int): Project ID to remove user from.
-            user (int): User ID to add to the project as member.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
+            ctx: Context of the current command.
+            id: Id of the project.
+            user: Id of the user to add.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
         """
         ctx.invoke(
             ProjectsCommand.post,
@@ -120,18 +115,18 @@ class ProjectsCommand(EntityCommand):
         only_show_status_code: bool,
         quiet: bool,
     ) -> None:
-        """Remove member from project.
+        """Remove a user from a project.
 
         Args:
-            ctx (click.Context): Click context.
-            id (int): Project ID to remove user from.
-            user (int): User ID to add to the project as member.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
+            ctx: Context of the current command.
+            id: Id of the project.
+            user: Id of the user to remove.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
         """
         ctx.invoke(
             ProjectsCommand.delete,

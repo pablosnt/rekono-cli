@@ -14,14 +14,12 @@ from rekono.framework.options import json_option
 class WordlistsCommand(EntityCommand):
     """CLI command to manage Wordlist entities."""
 
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all wordlists or one if ID is provided",
         "create": "Create wordlist",
         "update": "Update wordlist",
         "delete": "Delete wordlist",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-n", "--name", "name", required=True, type=str, help="Wordlist name"
@@ -33,10 +31,9 @@ class WordlistsCommand(EntityCommand):
             required=False,
             default=WordlistType.ENDPOINT.value,
             type=click.Choice([t.value for t in WordlistType]),
-            help="Wordlist name",
+            help="Wordlist type",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         click.option(
@@ -70,19 +67,21 @@ class WordlistsCommand(EntityCommand):
         json_output: str,
         **kwargs: Any,
     ) -> None:
-        """POST request to create specific entity via Rekono API.
+        """Create a wordlist from a file.
+
+        This overrides the base method to upload the required file.
 
         Args:
-            ctx (click.Context): Click context.
-            filepath (str): Filepath to upload as wordlist file.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-            kwargs (Any): Variable fields that will be sent as body
+            ctx: Context of the current command.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+            **kwargs: Path of the wordlist file, as filepath, and the wordlist fields to
+                send in the body.
         """
         filepath = kwargs.pop("filepath")
         ctx.invoke(

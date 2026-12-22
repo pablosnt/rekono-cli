@@ -17,14 +17,12 @@ class TargetsCommand(EntityCommand):
         "get",
         "create",
         "delete",
-    ]  # CLI commands
-    # Help messages for each command
+    ]
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all targets or one if ID is provided",
         "create": "Create target",
         "delete": "Delete target",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-p", "--project", "project", required=True, type=int, help="Project ID"
@@ -33,7 +31,6 @@ class TargetsCommand(EntityCommand):
             "-t", "--target", "target", required=True, type=str, help="Target address"
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

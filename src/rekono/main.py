@@ -1,4 +1,4 @@
-"""Main Rekono CLI exectuable."""
+"""Main Rekono CLI executable, where all the commands are registered."""
 
 import click
 
@@ -32,6 +32,7 @@ from rekono.commands.targets import targets
 from rekono.commands.tasks import tasks
 from rekono.commands.tools import tools
 from rekono.commands.users import users
+from rekono.commands.version import version
 from rekono.commands.wordlists import wordlists
 
 
@@ -41,7 +42,6 @@ def rekono():
     """Rekono CLI."""
 
 
-# Add CLI commands
 rekono.add_command(alerts)
 rekono.add_command(api)
 rekono.add_command(authentications)
@@ -72,6 +72,7 @@ rekono.add_command(tasks)
 rekono.add_command(technologies)
 rekono.add_command(tools)
 rekono.add_command(users)
+rekono.add_command(version)
 rekono.add_command(vulnerabilities)
 rekono.add_command(wordlists)
 

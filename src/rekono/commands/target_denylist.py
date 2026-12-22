@@ -11,14 +11,12 @@ from rekono.framework.commands.entity import EntityCommand
 class TargetDenylistCommand(EntityCommand):
     """CLI command to manage TargetDenylist entities."""
 
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all denied targets or one if ID is provided",
         "create": "Add target to the denylist",
         "update": "Update denied target",
         "delete": "Remove target from the denylist",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-t",

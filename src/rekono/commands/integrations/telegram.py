@@ -12,7 +12,6 @@ class TelegramCommand(SettingsCommand):
     """CLI command to manage Telegram bot settings."""
 
     endpoint = "/api/telegram/settings/"
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--token",

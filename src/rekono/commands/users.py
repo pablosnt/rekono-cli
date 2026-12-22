@@ -13,7 +13,6 @@ from rekono.framework.filters import project_filter
 class UsersCommand(EntityCommand):
     """CLI command to manage User entities."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = [
         "get",
         "delete",
@@ -22,7 +21,6 @@ class UsersCommand(EntityCommand):
         "invite",
         "resend",
     ]
-    # Mapping between commands and methods
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "delete": "delete_entity",
@@ -33,7 +31,6 @@ class UsersCommand(EntityCommand):
         "enable": "enable",
         "resend": "resend",
     }
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all users or one if ID is provided",
         "delete": "Delete user",
@@ -42,7 +39,6 @@ class UsersCommand(EntityCommand):
         "invite": "Invite new user",
         "resend": "Resend invitation to user",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-r",
@@ -54,7 +50,6 @@ class UsersCommand(EntityCommand):
             help="User role",
         ),
     ]
-    # Specific options for post only
     create_options: ClassVar[list[Callable]] = [
         click.option(
             "-e",
@@ -65,7 +60,6 @@ class UsersCommand(EntityCommand):
             help="User email to send invitation",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

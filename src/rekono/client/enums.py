@@ -1,10 +1,13 @@
-"""Rekono enums."""
+"""Values accepted by the Rekono API.
+
+The enum values must match the API ones, because they are sent as they are.
+"""
 
 from enum import Enum
 
 
 class AuthenticationType(Enum):
-    """Supported authentication types."""
+    """Ways to authenticate against a target."""
 
     BASIC = "Basic"
     BEARER = "Bearer"
@@ -16,7 +19,7 @@ class AuthenticationType(Enum):
 
 
 class UserRole(Enum):
-    """User role names."""
+    """Roles that determine the permissions of the users."""
 
     ADMIN = "Admin"
     AUDITOR = "Auditor"
@@ -24,7 +27,10 @@ class UserRole(Enum):
 
 
 class IntensityRank(Enum):
-    """Intensity ranks."""
+    """Intensities of the tool executions, from the lowest to the highest.
+
+    The order matters, because the API filters by position instead of by name.
+    """
 
     SNEAKY = "Sneaky"
     LOW = "Low"
@@ -34,7 +40,7 @@ class IntensityRank(Enum):
 
 
 class TimeUnit(Enum):
-    """Time units supported for Task scheduling and repeating configuration."""
+    """Time units used to repeat tasks periodically."""
 
     MINUTES = "Minutes"
     HOURS = "Hours"
@@ -43,7 +49,7 @@ class TimeUnit(Enum):
 
 
 class WordlistType(Enum):
-    """Wordlist type names."""
+    """Types of the entries included in a wordlist."""
 
     ENDPOINT = "Endpoint"
     SUBDOMAIN = "Subdomain"
@@ -127,7 +133,10 @@ class PathType(Enum):
 
 
 class Severity(Enum):
-    """Severities of the vulnerabilities, from the lowest to the highest."""
+    """Severities of the vulnerabilities, from the lowest to the highest.
+
+    The order matters, because the API filters by position instead of by name.
+    """
 
     INFO = "Info"
     LOW = "Low"

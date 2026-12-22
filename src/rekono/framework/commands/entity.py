@@ -17,42 +17,44 @@ from rekono.framework.options import download_option, json_option
 class EntityCommand(ApiCommand):
     """Base Rekono CLI command to make specific entity operations using API."""
 
-    # CLI commands
     supported_commands: ClassVar[list[str]] = ["get", "create", "update", "delete"]
-    # Mapping between commands and methods
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
         "update": "put_entity",
         "delete": "delete_entity",
     }
-    default_mapping = "post_entity"  # Default method if mapping not found
-    # Options to filter entities
+    default_mapping = "post_entity"
     filter_options: ClassVar[list[Callable]] = [search_filter, ordering_filter]
 
     @staticmethod
     def _get_body_from_options(options: dict[str, Any]) -> str | None:
-        """Get JSON body from the entity options.
+        """Get the JSON body from the options provided by the user.
+
+        Only the options whose value is None are omitted, so disabled flags and empty
+        lists are sent to the API.
 
         Args:
-            options (dict[str, Any]): Entity options provided by the user.
+            options: Values of the entity fields, by name.
 
         Returns:
-            str | None: JSON body without the options that have no value, if any.
+            The JSON body, or None if there are no options to send.
         """
         body = {k: v for k, v in options.items() if v is not None}
         return json.dumps(body) if body else None
 
     @staticmethod
     def _get_endpoint(ctx: click.Context, id: int | str | None = None) -> str:
-        """Get endpoint of all the entities, a specific one or one of its actions.
+        """Get the endpoint that the current command should call.
 
         Args:
-            ctx (click.Context): Click context.
-            id (int | str | None, optional): Entity Id. Defaults to None.
+            ctx: Context of the current command. Its parent must be the entity group,
+                and its name determines the action.
+            id: Entity Id, or None for the endpoint of all the entities.
 
         Returns:
-            str: Endpoint related to the command.
+            The endpoint path in /api/<entities>/[<id>/][<action>/] format, where the
+            first part is replaced by the group endpoint if it's defined.
         """
         parent = cast(click.Context, ctx.parent)
         command = cast(EntityCommand, parent.command)
@@ -81,20 +83,21 @@ class EntityCommand(ApiCommand):
         pagination: bool = True,
         **kwargs: Any,
     ):
-        """GET request to retrieve specific entities via Rekono API.
+        """Get one entity or all that match the filters.
 
         Args:
-            ctx (click.Context): Click context.
-            id (Optional[Union[int, str]]): Entity Id to retrieve.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-            pagination (bool, optional): Get all pages if there is no Id. Defaults to True.
-            kwargs (Any): Filters that will be sent as query parameters if there is no Id.
+            ctx: Context of the current command.
+            id: Entity Id, or None to get all the entities.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+            pagination: Get all the pages. It's ignored if there is an Id.
+            **kwargs: Filters to send as query parameters. They are ignored if there
+                is an Id.
         """
         ctx.invoke(
             EntityCommand.get,
@@ -128,19 +131,20 @@ class EntityCommand(ApiCommand):
         id: int | None = None,
         **kwargs: Any,
     ) -> None:
-        """POST request to create entity or perform action on it via Rekono API.
+        """Create an entity or perform an action on an existing one.
 
         Args:
-            ctx (click.Context): Click context.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-            id (int | None, optional): Entity Id, only for actions. Defaults to None.
-            kwargs (Any): Variable fields that will be sent as body
+            ctx: Context of the current command.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+            id: Entity Id, only needed for actions.
+            **kwargs: Entity fields to send in the body. The ones without value are
+                omitted.
         """
         ctx.invoke(
             EntityCommand.post,
@@ -172,19 +176,20 @@ class EntityCommand(ApiCommand):
         json_output: str,
         **kwargs: Any,
     ) -> None:
-        """PUT request to update specific entity via Rekono API.
+        """Update an entity.
 
         Args:
-            ctx (click.Context): Click context.
-            id (int): Entity Id to updae.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-            kwargs (Any): Variable fields that will be sent as body.
+            ctx: Context of the current command.
+            id: Id of the entity to update.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+            **kwargs: Entity fields to send in the body. The ones without value are
+                omitted.
         """
         ctx.invoke(
             EntityCommand.put,
@@ -213,17 +218,17 @@ class EntityCommand(ApiCommand):
         only_show_status_code: bool,
         quiet: bool,
     ):
-        """DELETE request to remove entity or revert action on it via Rekono API.
+        """Delete an entity or revert an action on it.
 
         Args:
-            ctx (click.Context): Click context.
-            id (int): Entity Id to remove.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
+            ctx: Context of the current command.
+            id: Id of the entity to delete, or whose action is reverted.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
         """
         ctx.invoke(
             EntityCommand.delete,
@@ -241,13 +246,14 @@ class EntityCommand(ApiCommand):
     @click.pass_context
     @json_option
     def get_single_entity(ctx: click.Context, **kwargs: Any) -> None:
-        """GET request to retrieve the only entity of its type via Rekono API.
+        """Get the only entity of its type, without asking for its Id.
 
         Args:
-            ctx (click.Context): Click context.
-            kwargs (Any): Same options as the get_entity method.
+            ctx: Context of the current command. Its parent group defines the Id.
+            **kwargs: Remaining options of the get_entity method.
         """
-        # The callback is needed to keep the context of the current command
+        # Invoke the callback instead of the command to keep the current context, because
+        # the endpoint is obtained from it
         ctx.invoke(
             cast(Callable, EntityCommand.get_entity.callback),
             id=cast(EntityCommand, cast(click.Context, ctx.parent).command).single_id,
@@ -260,13 +266,14 @@ class EntityCommand(ApiCommand):
     @click.pass_context
     @json_option
     def put_single_entity(ctx: click.Context, **kwargs: Any) -> None:
-        """PUT request to update the only entity of its type via Rekono API.
+        """Update the only entity of its type, without asking for its Id.
 
         Args:
-            ctx (click.Context): Click context.
-            kwargs (Any): Same options as the put_entity method.
+            ctx: Context of the current command. Its parent group defines the Id.
+            **kwargs: Remaining options of the put_entity method.
         """
-        # The callback is needed to keep the context of the current command
+        # Invoke the callback instead of the command to keep the current context, because
+        # the endpoint is obtained from it
         ctx.invoke(
             cast(Callable, EntityCommand.put_entity.callback),
             id=cast(EntityCommand, cast(click.Context, ctx.parent).command).single_id,
@@ -289,18 +296,19 @@ class EntityCommand(ApiCommand):
         only_show_status_code: bool,
         quiet: bool,
     ) -> None:
-        """GET request to download the file related to specific entity via Rekono API.
+        """Download the file related to an entity.
 
         Args:
-            ctx (click.Context): Click context.
-            id (int): Entity Id to download.
-            download_filepath (Path): Filepath where the file should be saved.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
+            ctx: Context of the current command.
+            id: Id of the entity to download.
+            download_filepath: Path where the file is saved, overwriting it if it
+                exists.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
         """
         client = EntityCommand._rekono_factory(url, no_verify, headers)
         response = cast(Response, client.get(EntityCommand._get_endpoint(ctx, id)))

@@ -1,4 +1,4 @@
-"""Definition of base CLI options used by multiple commands."""
+"""Click options shared by multiple commands."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -7,7 +7,6 @@ import click
 
 from rekono.framework.commands.command import RekonoCliCommand
 
-# URL option
 url_option: Callable = click.option(
     "-u",
     "--url",
@@ -20,7 +19,6 @@ url_option: Callable = click.option(
     help="Base URL to the Rekono backend",
 )
 
-# Extra request headers option
 headers_option: Callable = click.option(
     "-h",
     "--header",
@@ -32,7 +30,6 @@ headers_option: Callable = click.option(
     help='HTTP header to send in format "<key>=value"',
 )
 
-# Option to disable TLS verification
 no_verify_option: Callable = click.option(
     "--no-verify",
     "no_verify",
@@ -41,7 +38,6 @@ no_verify_option: Callable = click.option(
     help="Disable TLS verification",
 )
 
-# Request parameters option
 parameters_option: Callable = click.option(
     "-p",
     "--parameter",
@@ -53,12 +49,10 @@ parameters_option: Callable = click.option(
     help='HTTP parameter to send in format "<key>=value"',
 )
 
-# Request body option
 body_option: Callable = click.option(
     "-b", "--body", "body", type=str, required=False, help="HTTP body to send in JSON"
 )
 
-# Filepath to upload option
 file_option: Callable = click.option(
     "-f",
     "--file",
@@ -69,7 +63,6 @@ file_option: Callable = click.option(
     help="File to upload",
 )
 
-# Option to iterate over all API pages
 all_pages_option: Callable = click.option(
     "-a",
     "--all-pages",
@@ -79,7 +72,6 @@ all_pages_option: Callable = click.option(
     help="Perform pagination over all pages",
 )
 
-# Option to show response headers
 show_headers_option: Callable = click.option(
     "-s",
     "--show-headers",
@@ -89,7 +81,6 @@ show_headers_option: Callable = click.option(
     help="Show response headers",
 )
 
-# Option to only show response status
 show_status_code_option: Callable = click.option(
     "--status-code",
     "only_show_status_code",
@@ -98,7 +89,6 @@ show_status_code_option: Callable = click.option(
     help="Only show response status code",
 )
 
-# Option to don't show anything
 quiet_option: Callable = click.option(
     "--quiet",
     "quiet",
@@ -107,7 +97,6 @@ quiet_option: Callable = click.option(
     help="Don't show anything from response",
 )
 
-# JSON output option
 json_option: Callable = click.option(
     "-j",
     "--json",
@@ -117,7 +106,6 @@ json_option: Callable = click.option(
     help="Save response data in JSON file",
 )
 
-# Tags option used by multiple commands
 tags_option: Callable = click.option(
     "-t",
     "--tag",
@@ -129,7 +117,6 @@ tags_option: Callable = click.option(
     help="Related tags",
 )
 
-# Filepath to download option
 download_option: Callable = click.option(
     "-o",
     "--output",

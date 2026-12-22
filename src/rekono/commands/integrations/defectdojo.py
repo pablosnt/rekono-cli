@@ -12,19 +12,16 @@ from rekono.framework.commands.entity import EntityCommand
 class DefectDojoCommand(EntityCommand):
     """CLI command to manage DefectDojo synchronizations."""
 
-    supported_commands: ClassVar[list[str]] = ["sync", "unsync"]  # CLI commands
-    # Mapping between commands and methods
+    supported_commands: ClassVar[list[str]] = ["sync", "unsync"]
     commands_mapping: ClassVar[dict[str, str]] = {
         "sync": "post_entity",
         "unsync": "delete_entity",
     }
     endpoint = "/api/defectdojo/sync/"
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "sync": "Synchronize project findings with DefectDojo",
         "unsync": "Remove synchronization using the ID shown in the project",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-p", "--project", "project", type=int, required=True, help="Project ID"
@@ -54,7 +51,6 @@ class DefectDojoSettingsCommand(SettingsCommand):
     """CLI command to manage DefectDojo settings."""
 
     endpoint = "/api/defectdojo/settings/"
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option("--server", "server", type=str, help="DefectDojo URL"),
         click.option(

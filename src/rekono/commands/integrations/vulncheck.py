@@ -11,7 +11,6 @@ from rekono.commands.settings import SettingsCommand
 class VulnCheckCommand(SettingsCommand):
     """CLI command to manage VulnCheck settings."""
 
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--api-token",

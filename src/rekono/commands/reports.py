@@ -18,8 +18,7 @@ class ReportsCommand(EntityCommand):
         "create",
         "delete",
         "download",
-    ]  # CLI commands
-    # Mapping between commands and methods
+    ]
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_entity",
         "create": "post_entity",
@@ -27,14 +26,12 @@ class ReportsCommand(EntityCommand):
         "download": "download_entity",
     }
     actions_mapping: ClassVar[dict[str, str]] = {"download": "download"}
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all reports or one if ID is provided",
         "create": "Create report from project, target or task",
         "delete": "Delete report",
         "download": "Download report file",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option("-p", "--project", "project", type=int, help="Project ID"),
         click.option("-t", "--target", "target", type=int, help="Target ID"),
@@ -69,7 +66,6 @@ class ReportsCommand(EntityCommand):
             help="Finding types to include in JSON and XML reports. All by default",
         ),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

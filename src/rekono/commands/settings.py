@@ -11,13 +11,11 @@ from rekono.framework.commands.entity import EntityCommand
 class SettingsCommand(EntityCommand):
     """CLI command to manage any settings."""
 
-    supported_commands: ClassVar[list[str]] = ["get", "update"]  # CLI commands
-    # Mapping between commands and methods
+    supported_commands: ClassVar[list[str]] = ["get", "update"]
     commands_mapping: ClassVar[dict[str, str]] = {
         "get": "get_single_entity",
         "update": "put_single_entity",
     }
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get settings",
         "update": "Update settings",
@@ -27,7 +25,6 @@ class SettingsCommand(EntityCommand):
 class SystemSettingsCommand(SettingsCommand):
     """CLI command to manage system settings."""
 
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--max-file-size",
@@ -56,7 +53,6 @@ class SystemSettingsCommand(SettingsCommand):
 class MonitorCommand(SettingsCommand):
     """CLI command to manage monitor settings."""
 
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "--hour-span",

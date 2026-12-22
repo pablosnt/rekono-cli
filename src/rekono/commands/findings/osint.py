@@ -15,17 +15,15 @@ class OSINTCommand(TriageFindingsCommand):
     supported_commands: ClassVar[list[str]] = [
         *TriageFindingsCommand.supported_commands,
         "target",
-    ]  # CLI commands
+    ]
     actions_mapping: ClassVar[dict[str, str]] = {
         **TriageFindingsCommand.actions_mapping,
         "target": "target",
     }
-    # Help messages for each command
     help_messages: ClassVar[dict[str, str]] = {
         **TriageFindingsCommand.help_messages,
         "target": "Create target from OSINT data",
     }
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *TriageFindingsCommand.filter_options,
         click.option(

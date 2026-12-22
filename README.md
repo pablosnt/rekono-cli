@@ -42,8 +42,9 @@ Rekono CLI can be also used as Python 3 library, so that it's possible to create
 
 ```python
 from rekono.client.api import Rekono
-client = Rekono(url='https://127.0.0.1', token='my secret api token')           # Create Rekono client
-response = client.get('/api/tools/1/')                                          # GET request to get tool with ID 1
+
+client = Rekono(url="https://127.0.0.1", token="my secret api token")
+response = client.get("/api/tools/1/")
 ```
 
 

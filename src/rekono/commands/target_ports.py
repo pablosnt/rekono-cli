@@ -16,14 +16,12 @@ class TargetPortsCommand(EntityCommand):
         "get",
         "create",
         "delete",
-    ]  # CLI commands
-    # Help messages for each command
+    ]
     help_messages: ClassVar[dict[str, str]] = {
         "get": "Get all target ports or one if ID is provided",
         "create": "Create target port",
         "delete": "Delete target port",
     }
-    # Specific options for post and put
     write_options: ClassVar[list[Callable]] = [
         click.option(
             "-t", "--target", "target", required=True, type=int, help="Target ID"
@@ -33,7 +31,6 @@ class TargetPortsCommand(EntityCommand):
         ),
         click.option("--path", "path", type=str, help="Path to scan in the port"),
     ]
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *EntityCommand.filter_options,
         project_filter,

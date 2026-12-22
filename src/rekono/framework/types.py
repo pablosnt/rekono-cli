@@ -1,4 +1,4 @@
-"""Definition of CLI option types used by the commands."""
+"""Click types that convert the user values to the API format."""
 
 from typing import Any
 
@@ -11,21 +11,25 @@ class IsoDateTime(click.DateTime):
     def convert(
         self, value: Any, param: click.Parameter | None, ctx: click.Context | None
     ) -> Any:
-        """Convert the user value to ISO format, including the local time zone.
+        """Convert the user value to ISO format.
 
         Args:
-            value (Any): Value provided by the user.
-            param (click.Parameter | None): Option that is being converted.
-            ctx (click.Context | None): Click context.
+            value: Date and time provided by the user, in local time.
+            param: Option that is being converted, used in the error messages.
+            ctx: Context of the current command, if any.
 
         Returns:
-            Any: Date and time in ISO format.
+            The date and time in ISO format, including the local time zone.
         """
         return super().convert(value, param, ctx).astimezone().isoformat()
 
 
 class PositionChoice(click.Choice):
-    """Choice that is sent to the API using its position, starting by one."""
+    """Choice that is sent to the API using its position, starting by one.
+
+    It's needed to filter by ranked values, like severities, because the API expects
+    their number instead of their name.
+    """
 
     def convert(
         self, value: Any, param: click.Parameter | None, ctx: click.Context | None
@@ -33,11 +37,11 @@ class PositionChoice(click.Choice):
         """Convert the user value to its position.
 
         Args:
-            value (Any): Value provided by the user.
-            param (click.Parameter | None): Option that is being converted.
-            ctx (click.Context | None): Click context.
+            value: Choice provided by the user.
+            param: Option that is being converted, used in the error messages.
+            ctx: Context of the current command, if any.
 
         Returns:
-            Any: Position of the value.
+            The position of the value in the list of choices, starting by one.
         """
         return list(self.choices).index(super().convert(value, param, ctx)) + 1

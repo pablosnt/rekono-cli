@@ -13,7 +13,6 @@ from rekono.framework.filters import host_filter
 class PortsCommand(FindingsCommand):
     """CLI command to manage Port entities."""
 
-    # Options to filter entities
     filter_options: ClassVar[list[Callable]] = [
         *FindingsCommand.filter_options,
         host_filter,
