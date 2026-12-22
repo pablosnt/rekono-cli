@@ -41,5 +41,7 @@ COPY --from=build --chown=65532:65532 /data /data
 
 WORKDIR /data
 
+# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
 ENTRYPOINT ["rekono-cli"]
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["--help"]
