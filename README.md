@@ -89,7 +89,7 @@ You can use these environment variables to avoid providing the same options in e
 | `REKONO_NO_VERIFY` | Set it to `true` to disable the TLS verification, equivalent to `--no-verify`. Useful for self-signed certificates |
 
 
-## Python client
+## Python Client
 
 The `rekono-cli` package includes a Python client that can be used to create your custom Rekono scripts. For example:
 
