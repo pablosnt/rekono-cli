@@ -38,7 +38,6 @@ class IntegrationsCommand(EntityCommand):
                     "--enabled/--disabled",
                     "enabled",
                     required=True,
-                    default=None,
                     help="Enable or disable integration",
                 ),
             ],

@@ -22,6 +22,7 @@ class RekonoCliCommand(click.Group):
 
     api_token_env = "REKONO_TOKEN"  # nosec
     backend_url_env = "REKONO_URL"
+    no_verify_env = "REKONO_NO_VERIFY"  # Any true value, like "true" or "1"
     subcommands: ClassVar[list[Subcommand]] = []
     endpoint: str | None = None  # Only needed if it's different from the group name
     id_type: click.ParamType = click.INT
@@ -107,14 +108,16 @@ class RekonoCliCommand(click.Group):
                 user is prompted for another one until it's valid.
 
         Returns:
-            The scheme and host of the URL, including the port if there is one.
+            The scheme, host and path of the URL, including the port if there is one.
+            The path is kept for Rekono instances served under a subpath, without
+            the trailing slash, and the query and fragment are removed.
         """
         parser = urlparse(url)
         if not parser.netloc:
             click.echo(click.style("URL is invalid", fg="red"), err=True, color=True)
             url = click.prompt("URL", type=str)
             return cls._get_url(url)
-        return f"{parser.scheme or 'https'}://{parser.netloc}"
+        return f"{parser.scheme or 'https'}://{parser.netloc}{parser.path.rstrip('/')}"
 
     @staticmethod
     def _parse_key_value_params(items: list[str] | None) -> dict[str, str]:

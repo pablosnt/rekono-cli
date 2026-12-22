@@ -13,7 +13,7 @@ from rekono.framework.filters import (
     target_filter,
     task_filter,
 )
-from rekono.framework.options import tags_option
+from rekono.framework.options import replace_tags_option, tags_option
 
 write_options: list[Callable] = [
     click.option(
@@ -21,14 +21,6 @@ write_options: list[Callable] = [
     ),
     click.option("--title", "title", type=str, required=True, help="Note title"),
     click.option("-b", "--body", "body", type=str, help="Note content in Markdown"),
-    click.option(
-        "--public",
-        "public",
-        is_flag=True,
-        default=False,
-        help="Share note with the project members. Notes are private by default",
-    ),
-    tags_option,
     click.option("--target", "target_id", type=int, help="Related target ID"),
     click.option("--task", "task_id", type=int, help="Related task ID"),
     click.option("--osint", "osint_id", type=int, help="Related OSINT ID"),
@@ -59,8 +51,33 @@ class NotesCommand(EntityCommand):
             "Get all notes or one if ID is provided",
             [project_filter, target_filter, task_filter, tag_filter],
         ),
-        Subcommand.create("Create note", write_options),
-        Subcommand.update("Update note", write_options),
+        Subcommand.create(
+            "Create note",
+            [
+                *write_options,
+                click.option(
+                    "--public",
+                    "public",
+                    is_flag=True,
+                    default=False,
+                    help="Share note with the project members. Notes are private by default",
+                ),
+                tags_option,
+            ],
+        ),
+        Subcommand.update(
+            "Update note",
+            [
+                *write_options,
+                click.option(
+                    "--public/--private",
+                    "public",
+                    required=True,
+                    help="Share note with the project members or not",
+                ),
+                replace_tags_option,
+            ],
+        ),
         Subcommand.delete("Delete note"),
         Subcommand(
             "fork", "post_entity", "Create own copy of public note", action="fork"

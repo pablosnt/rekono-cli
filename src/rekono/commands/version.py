@@ -3,10 +3,11 @@
 import sys
 
 import click
-from requests.exceptions import RequestException, SSLError
+from requests.exceptions import RequestException
 from requests.models import Response
 
 from rekono import VERSION
+from rekono.client.exceptions import RekonoException
 from rekono.framework.commands.command import RekonoCliCommand
 from rekono.framework.options import headers_option, no_verify_option, url_option
 
@@ -26,9 +27,15 @@ def version(url: str, headers: list[str], no_verify: bool) -> None:
         response = client.get("/api/schema/")
         if isinstance(response, Response):
             click.echo(f"Rekono: {response.json()['info']['version']}")
-    except (RequestException, KeyError) as ex:
-        message = "Rekono version isn't available"
-        if isinstance(ex, SSLError):
-            message += ": TLS verification failed, use --no-verify to disable it"
-        click.echo(click.style(message, fg="red"), err=True, color=True)
+    except (RekonoException, RequestException, KeyError) as ex:
+        click.echo(
+            click.style(
+                ex.message
+                if isinstance(ex, RekonoException)
+                else "Rekono version isn't available",
+                fg="red",
+            ),
+            err=True,
+            color=True,
+        )
         sys.exit(1)

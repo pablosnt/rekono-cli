@@ -7,12 +7,19 @@ from typing import Any, ClassVar, cast
 from urllib.parse import quote
 
 import click
+from click.core import ParameterSource
 from requests.models import Response
 
 from rekono.framework.arguments import id_mandatory_argument, id_optional_argument
 from rekono.framework.commands.api import ApiCommand
 from rekono.framework.commands.subcommand import Subcommand
-from rekono.framework.options import download_option, json_option
+from rekono.framework.options import (
+    all_pages_option,
+    download_option,
+    json_option,
+    limit_option,
+    page_option,
+)
 
 
 class EntityCommand(ApiCommand):
@@ -108,6 +115,9 @@ class EntityCommand(ApiCommand):
     @click.command
     @click.pass_context
     @id_optional_argument
+    @all_pages_option
+    @page_option
+    @limit_option
     @json_option
     def get_entity(
         ctx: click.Context,
@@ -119,7 +129,9 @@ class EntityCommand(ApiCommand):
         only_show_status_code: bool,
         quiet: bool,
         json_output: str,
-        pagination: bool = True,
+        pagination: bool = False,
+        page: int | None = 1,
+        limit: int | None = 100,
         **kwargs: Any,
     ):
         """Get one entity or all that match the filters.
@@ -135,9 +147,18 @@ class EntityCommand(ApiCommand):
             quiet: Don't display anything from the response.
             json_output: Path of the JSON file where the data is saved, if any.
             pagination: Get all the pages. It's ignored if there is an Id.
+            page: Page to get, or None to not send it. It's ignored if there is an
+                Id.
+            limit: Number of entities per page, or None to not send it. It's ignored
+                if there is an Id.
             **kwargs: Filters to send as query parameters. They are ignored if there
                 is an Id.
+
+        Raises:
+            click.UsageError: The page is provided along with all the pages.
         """
+        if pagination and ctx.get_parameter_source("page") != ParameterSource.DEFAULT:
+            raise click.UsageError("--page can't be used with --all-pages")
         ctx.invoke(
             EntityCommand.get,
             endpoint=EntityCommand._get_endpoint(ctx, id),
@@ -149,7 +170,7 @@ class EntityCommand(ApiCommand):
             else [
                 f"{k}={v}"
                 for k, v in EntityCommand._get_parameters_from_options(
-                    ctx, kwargs
+                    ctx, {**kwargs, "page": page, "limit": limit}
                 ).items()
             ],
             pagination=pagination and not id,
@@ -303,7 +324,8 @@ class EntityCommand(ApiCommand):
         ctx.invoke(
             cast(Callable, EntityCommand.get_entity.callback),
             id=cast(EntityCommand, cast(click.Context, ctx.parent).command).single_id,
-            pagination=False,
+            page=None,
+            limit=None,
             **kwargs,
         )
 

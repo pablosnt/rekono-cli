@@ -1,22 +1,21 @@
 """Test "tools" CLI command."""
 
-from tests.framework import RekonoCommandTest
-from tests.mock import RekonoMock
+from typing import ClassVar
+
+from tests.framework import CliCase, RekonoCommandTest
+from tests.mock import ENTITIES
 
 
 class ToolsTest(RekonoCommandTest):
     """Test "tools" CLI command."""
 
-    # List of unit tests to execute
-    unit_tests = [
-        {
-            "arguments": ["tools", "get", "1"],
-            "output": RekonoCommandTest._json_body(RekonoMock.data),
-        },
-        {
-            "arguments": ["tools", "get"],
-            "output": RekonoCommandTest._json_body(
-                [RekonoMock.data, RekonoMock.data, RekonoMock.data]
-            ),
-        },
+    unit_tests: ClassVar[list[CliCase]] = [
+        CliCase("tools get 1", request="GET /api/tools/1/"),
+        CliCase("tools get", request="GET /api/tools/", output=ENTITIES),
+        CliCase(
+            "tools get --installed",
+            request="GET /api/tools/",
+            data={"is_installed": True},
+            output=ENTITIES,
+        ),
     ]

@@ -15,7 +15,7 @@ url_option: Callable = click.option(
     required=True,
     envvar=RekonoCliCommand.backend_url_env,
     default="https://localhost",
-    prompt="URL",
+    show_default=True,
     help="Base URL to the Rekono backend",
 )
 
@@ -35,6 +35,7 @@ no_verify_option: Callable = click.option(
     "no_verify",
     is_flag=True,
     default=False,
+    envvar=RekonoCliCommand.no_verify_env,
     help="Disable TLS verification",
 )
 
@@ -70,6 +71,25 @@ all_pages_option: Callable = click.option(
     is_flag=True,
     default=False,
     help="Perform pagination over all pages",
+)
+
+page_option: Callable = click.option(
+    "--page",
+    "page",
+    type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
+    help="Page to get",
+)
+
+limit_option: Callable = click.option(
+    "-l",
+    "--limit",
+    "limit",
+    type=click.IntRange(min=1, max=1000),
+    default=100,
+    show_default=True,
+    help="Number of entities per page",
 )
 
 show_headers_option: Callable = click.option(
@@ -115,6 +135,16 @@ tags_option: Callable = click.option(
     required=False,
     default=[],
     help="Related tags",
+)
+
+# Updates replace all the tags, so the current ones are removed if none are provided
+replace_tags_option: Callable = click.option(
+    "-t",
+    "--tag",
+    "tags",
+    multiple=True,
+    type=str,
+    help="Related tags, that replace the current ones. All are removed if none",
 )
 
 download_option: Callable = click.option(

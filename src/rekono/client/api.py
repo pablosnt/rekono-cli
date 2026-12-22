@@ -8,10 +8,21 @@ from typing import Any
 import requests
 import urllib3
 from requests.adapters import HTTPAdapter, Retry
-from requests.exceptions import ConnectionError, ConnectTimeout, RetryError
+from requests.exceptions import (
+    ConnectionError,
+    RequestException,
+    RetryError,
+    SSLError,
+    Timeout,
+)
 from requests.models import Response
 
-from rekono.client.exceptions import AuthenticationError, AuthorizationError
+from rekono.client.exceptions import (
+    ApiError,
+    AuthenticationError,
+    AuthorizationError,
+    RekonoException,
+)
 
 
 class Rekono:
@@ -101,13 +112,11 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other error status.
-            requests.exceptions.RetryError: The API kept returning throttling or
-                server errors after all the retries. For POST requests, that aren't
-                retried in this case, it's an HTTPError.
-            requests.ConnectionError: The server can't be reached or doesn't respond.
-            requests.ReadTimeout: The server doesn't respond in time to a POST
-                request.
+            ApiError: The API returned any other error status. POST requests aren't
+                retried on throttling and server errors, so they also raise it.
+            RekonoException: The request failed because the TLS verification failed,
+                the server can't be reached or doesn't respond, or it kept returning
+                throttling or server errors after all the retries.
         """
         if files:
             # Let requests set the multipart Content-Type, as it includes the boundary
@@ -125,25 +134,20 @@ class Rekono:
                 verify=self.verify,
                 timeout=self.timeout,
             )
-        except (ConnectionError, RetryError, ConnectTimeout):
-            # Try it once more after exhausting the retries of the session
-            for file in (files or {}).values():
-                file.seek(0)  # The first attempt has already read the files
-            response = method(
-                url,
-                params=parameters,
-                data=body,
-                files=files,
-                headers=self.headers,
-                verify=self.verify,
-                timeout=self.timeout,
-            )
+        except SSLError as ex:  # Before ConnectionError, because it extends it
+            raise RekonoException(
+                "TLS verification failed, use --no-verify to disable it"
+            ) from ex
+        except (ConnectionError, Timeout, RetryError) as ex:
+            raise RekonoException("Rekono isn't reachable") from ex
+        except RequestException as ex:
+            raise RekonoException(f"Request to Rekono failed: {ex}") from ex
         if response.status_code == 401:
             raise AuthenticationError(response)
         elif response.status_code == 403:
             raise AuthorizationError(response)
-        else:
-            response.raise_for_status()
+        elif response.status_code >= 400:
+            raise ApiError(response)
         return response
 
     def get(
@@ -156,7 +160,8 @@ class Rekono:
 
         Args:
             endpoint: Endpoint to call, with or without the /api/ prefix.
-            parameters: Query parameters to send.
+            parameters: Query parameters to send. With pagination, the "limit" one is
+                used as page size.
             pagination: Request all the pages instead of only the first one.
 
         Returns:
@@ -166,25 +171,29 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other client error.
-            requests.exceptions.RetryError: The API kept returning throttling or
-                server errors after all the retries.
-            requests.ConnectionError: The server can't be reached or doesn't respond.
+            ApiError: The API returned any other error status.
+            RekonoException: The request failed because the TLS verification failed,
+                the server can't be reached or doesn't respond, or it kept returning
+                throttling or server errors after all the retries.
         """
         if not pagination:
             return self._request(self.session.get, endpoint, parameters=parameters)
         page = 1
-        limit = 100  # The API allows up to 1000
+        received = 0
         responses = []
         while True:
             response = self._request(
                 self.session.get,
                 endpoint,
-                parameters={**(parameters or {}), "page": page, "limit": limit},
+                parameters={"limit": 100, **(parameters or {}), "page": page},
             )
             responses.append(response)
             body = response.json()
-            if not body or "count" not in body or page * limit >= body["count"]:
+            if not body or "count" not in body or "results" not in body:
+                break
+            new_items = len(body["results"])
+            received += new_items
+            if not new_items or received >= body["count"]:
                 break
             page += 1
         return responses
@@ -205,9 +214,9 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other error status.
-            requests.ConnectionError: The server can't be reached.
-            requests.ReadTimeout: The server doesn't respond in time.
+            ApiError: The API returned any other error status.
+            RekonoException: The request failed because the TLS verification failed,
+                or the server can't be reached or doesn't respond.
         """
         if filepath and filepath.is_file():
             with filepath.open("rb") as file:
@@ -232,10 +241,10 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other client error.
-            requests.exceptions.RetryError: The API kept returning throttling or
-                server errors after all the retries.
-            requests.ConnectionError: The server can't be reached or doesn't respond.
+            ApiError: The API returned any other error status.
+            RekonoException: The request failed because the TLS verification failed,
+                the server can't be reached or doesn't respond, or it kept returning
+                throttling or server errors after all the retries.
         """
         return self._request(self.session.put, endpoint, body=body)
 
@@ -251,9 +260,9 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other client error.
-            requests.exceptions.RetryError: The API kept returning throttling or
-                server errors after all the retries.
-            requests.ConnectionError: The server can't be reached or doesn't respond.
+            ApiError: The API returned any other error status.
+            RekonoException: The request failed because the TLS verification failed,
+                the server can't be reached or doesn't respond, or it kept returning
+                throttling or server errors after all the retries.
         """
         return self._request(self.session.delete, endpoint)

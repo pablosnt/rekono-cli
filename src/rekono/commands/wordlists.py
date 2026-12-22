@@ -11,18 +11,31 @@ from rekono.framework.commands.entity import EntityCommand
 from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.options import json_option
 
-write_options: list[Callable] = [
-    click.option("-n", "--name", "name", required=True, type=str, help="Wordlist name"),
-    click.option(
+name_option: Callable = click.option(
+    "-n", "--name", "name", required=True, type=str, help="Wordlist name"
+)
+
+
+def type_option(default: str | None) -> Callable:
+    """Get the option to set the wordlist type.
+
+    Args:
+        default: Type used if the option isn't provided. None to make it required,
+            because updates replace the current type.
+
+    Returns:
+        The Click decorator of the option.
+    """
+    defaults = {"default": default, "show_default": True} if default else {}
+    return click.option(
         "-t",
         "--type",
         "type",
-        required=False,
-        default=WordlistType.ENDPOINT.value,
+        required=default is None,
         type=click.Choice([t.value for t in WordlistType]),
         help="Wordlist type",
-    ),
-]
+        **defaults,
+    )
 
 
 class WordlistsCommand(EntityCommand):
@@ -40,8 +53,10 @@ class WordlistsCommand(EntityCommand):
                 ),
             ],
         ),
-        Subcommand.create("Create wordlist", write_options),
-        Subcommand.update("Update wordlist", write_options),
+        Subcommand.create(
+            "Create wordlist", [name_option, type_option(WordlistType.ENDPOINT.value)]
+        ),
+        Subcommand.update("Update wordlist", [name_option, type_option(None)]),
         Subcommand.delete("Delete wordlist"),
     ]
 

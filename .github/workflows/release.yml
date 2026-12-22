@@ -4,17 +4,20 @@ on:
   release:
     types: [published]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   publish-release:
     name: Publish Release
     runs-on: ubuntu-latest
-    environment: Release
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
         with:
           egress-policy: audit
 
@@ -24,14 +27,20 @@ jobs:
           persist-credentials: false
 
       - name: Install UV
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           enable-cache: false
 
       - name: Build Python package
         run: uv build --sdist
 
+      - name: Attest provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: dist/*
+
+      - name: Sign package for PyPI
+        run: uvx pypi-attestations@0.0.32 sign dist/*
+
       - name: Upload package to PyPI
-        run: uv publish # zizmor: ignore[use-trusted-publishing] PyPI token is used instead
-        env:
-          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: uv publish --trusted-publishing always

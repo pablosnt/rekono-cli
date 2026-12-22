@@ -6,6 +6,7 @@ __pycache__/
 .coverage.*
 nosetests.xml
 coverage.xml
+.pytest_cache
 
 # Environments
 .env/

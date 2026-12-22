@@ -8,7 +8,7 @@ import click
 from rekono.framework.commands.entity import EntityCommand
 from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.filters import tag_filter
-from rekono.framework.options import tags_option
+from rekono.framework.options import replace_tags_option, tags_option
 
 write_options: list[Callable] = [
     click.option("-n", "--name", "name", required=True, type=str, help="Project name"),
@@ -20,7 +20,6 @@ write_options: list[Callable] = [
         type=str,
         help="Project description",
     ),
-    tags_option,
 ]
 
 user_option: Callable = click.option(
@@ -41,8 +40,8 @@ class ProjectsCommand(EntityCommand):
                 ),
             ],
         ),
-        Subcommand.create("Create project", write_options),
-        Subcommand.update("Update project", write_options),
+        Subcommand.create("Create project", [*write_options, tags_option]),
+        Subcommand.update("Update project", [*write_options, replace_tags_option]),
         Subcommand.delete("Delete project"),
         Subcommand(
             "add-member",

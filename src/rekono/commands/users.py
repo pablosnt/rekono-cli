@@ -15,11 +15,10 @@ role_options: list[Callable] = [
         "-r",
         "--role",
         "role",
-        required=False,
-        default=UserRole.READER.value,
+        required=True,
         type=click.Choice([t.value for t in UserRole]),
         help="User role",
-    ),
+    )
 ]
 
 

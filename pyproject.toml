@@ -7,7 +7,7 @@ name = "rekono-cli"
 dynamic = ["version"]
 description = "Rekono API client"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Pablo Santiago López" }]
 keywords = ["automation", "pentesting", "security", "cli", "rekono"]
 dependencies = [
@@ -25,7 +25,7 @@ Rekono = "https://github.com/pablosnt/rekono"
 
 [dependency-groups]
 dev = [
-    "coverage==7.16.2",
+    "coverage==7.18.0",
     "pytest==9.2.0",
 ]
 

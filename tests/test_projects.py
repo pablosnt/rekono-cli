@@ -1,67 +1,49 @@
 """Test "projects" CLI command."""
 
-from unittest import mock
+from typing import ClassVar
 
-from tests.framework import RekonoCommandTest
-from tests.mock import RekonoMock
+from tests.framework import CliCase, RekonoCommandTest
+from tests.mock import ENTITIES, response
 
 
 class ProjectsTest(RekonoCommandTest):
     """Test "projects" CLI command."""
 
-    # List of unit tests to execute
-    unit_tests = [
-        {
-            "arguments": ["projects", "get", "1"],
-            "output": RekonoCommandTest._json_body(RekonoMock.data),
-        },
-        {
-            "arguments": ["projects", "get"],
-            "output": RekonoCommandTest._json_body(
-                [RekonoMock.data, RekonoMock.data, RekonoMock.data]
-            ),
-        },
-        {
-            "arguments": [
-                "projects",
-                "create",
-                "--name",
-                "Process",
-                "--description",
-                "Test",
-                "--tag",
-                "test",
-            ],
-            "output": RekonoCommandTest._json_body(RekonoMock.data),
-        },
-        {
-            "arguments": [
-                "projects",
-                "update",
-                "1",
-                "--name",
-                "Process",
-                "--description",
-                "Test",
-                "--tag",
-                "test",
-            ],
-            "output": RekonoCommandTest._json_body(RekonoMock.data),
-        },
-        {
-            "arguments": ["projects", "delete", "1"],
-            "output": RekonoCommandTest._json_body([]),
-        },
-        {
-            "arguments": ["projects", "remove-member", "1", "--user", "1"],
-            "output": RekonoCommandTest._json_body([]),
-        },
+    unit_tests: ClassVar[list[CliCase]] = [
+        CliCase("projects get 1", request="GET /api/projects/1/"),
+        CliCase("projects get", request="GET /api/projects/", output=ENTITIES),
+        CliCase(
+            "projects get --tag test --member 1",
+            request="GET /api/projects/",
+            data={"tag": "test", "members": 1},
+            output=ENTITIES,
+        ),
+        CliCase("projects get 1 --tag test", request="GET /api/projects/1/"),
+        CliCase(
+            "projects create --name a --description b --tag c",
+            request="POST /api/projects/",
+            data={"name": "a", "description": "b", "tags": ["c"]},
+        ),
+        CliCase(
+            "projects update 1 --name a --description b --tag c",
+            request="PUT /api/projects/1/",
+            data={"name": "a", "description": "b", "tags": ["c"]},
+        ),
+        CliCase(
+            "projects update 1 --name a --description b",
+            request="PUT /api/projects/1/",
+            data={"name": "a", "description": "b", "tags": []},
+        ),
+        CliCase("projects delete 1", request="DELETE /api/projects/1/", output=[]),
+        CliCase(
+            "projects add-member 1 --user 2",
+            request="POST /api/projects/1/members/2/",
+            output=[],
+            responses=[response(status=201)],
+        ),
+        CliCase(
+            "projects remove-member 1 --user 2",
+            request="DELETE /api/projects/1/members/2/",
+            output=[],
+        ),
     ]
-
-    @mock.patch(
-        "rekono.framework.commands.command.Rekono.post", RekonoMock.post_empty_response
-    )
-    @mock.patch("rekono.framework.commands.command.Rekono", RekonoMock)
-    def test_add_member(self) -> None:
-        """Test to add a new project member."""
-        self._cli(["projects", "add-member", "1", "--user", "1"], self._json_body([]))
