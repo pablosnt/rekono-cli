@@ -6,26 +6,28 @@ from typing import ClassVar
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
+
+write_options: list[Callable] = [
+    click.option(
+        "-t",
+        "--target",
+        "target",
+        type=str,
+        required=True,
+        help="Target or regular expression to deny",
+    ),
+]
 
 
 class TargetDenylistCommand(EntityCommand):
     """CLI command to manage TargetDenylist entities."""
 
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all denied targets or one if ID is provided",
-        "create": "Add target to the denylist",
-        "update": "Update denied target",
-        "delete": "Remove target from the denylist",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "-t",
-            "--target",
-            "target",
-            type=str,
-            required=True,
-            help="Target or regular expression to deny",
-        ),
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get("Get all denied targets or one if ID is provided"),
+        Subcommand.create("Add target to the denylist", write_options),
+        Subcommand.update("Update denied target", write_options),
+        Subcommand.delete("Remove target from the denylist"),
     ]
 
 

@@ -1,26 +1,29 @@
 """CLI command to manage NVD NIST settings."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
 
-from rekono.commands.settings import SettingsCommand
+from rekono.commands.settings import settings_subcommands
+from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 
 
-class NvdNistCommand(SettingsCommand):
+class NvdNistCommand(EntityCommand):
     """CLI command to manage NVD NIST settings."""
 
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "--api-token",
-            "api_token",
-            type=str,
-            prompt="NvdNist API token",
-            hide_input=True,
-            help="NvdNist API token",
-        ),
-    ]
+    subcommands: ClassVar[list[Subcommand]] = settings_subcommands(
+        [
+            click.option(
+                "--api-token",
+                "api_token",
+                type=str,
+                prompt="NvdNist API token",
+                hide_input=True,
+                help="NvdNist API token",
+            ),
+        ]
+    )
 
 
 @click.group("nvdnist", cls=NvdNistCommand)

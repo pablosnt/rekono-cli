@@ -8,6 +8,7 @@ import click
 
 from rekono.framework.arguments import endpoint_argument
 from rekono.framework.commands.command import RekonoCliCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.options import (
     all_pages_option,
     body_option,
@@ -26,24 +27,12 @@ from rekono.framework.options import (
 class ApiCommand(RekonoCliCommand):
     """Base Rekono CLI command to make API requests."""
 
-    supported_commands: ClassVar[list[str]] = [
-        "get",
-        "post",
-        "put",
-        "delete",
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand("get", "get", "GET request to Rekono API"),
+        Subcommand("post", "post", "POST request to Rekono API"),
+        Subcommand("put", "put", "PUT request to Rekono API"),
+        Subcommand("delete", "delete", "DELETE request to Rekono API"),
     ]
-    commands_mapping: ClassVar[dict[str, str]] = {
-        "get": "get",
-        "post": "post",
-        "put": "put",
-        "delete": "delete",
-    }
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "GET request to Rekono API",
-        "post": "POST request to Rekono API",
-        "put": "PUT request to Rekono API",
-        "delete": "DELETE request to Rekono API",
-    }
     api_options: ClassVar[list[Callable]] = [
         url_option,
         headers_option,
@@ -76,7 +65,8 @@ class ApiCommand(RekonoCliCommand):
         """Perform a GET request to any API endpoint.
 
         Args:
-            endpoint: Endpoint to call, with or without the /api/ prefix.
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
             url: Base Rekono URL.
             headers: Extra HTTP headers in key=value format.
             no_verify: Disable the TLS verification.
@@ -124,7 +114,8 @@ class ApiCommand(RekonoCliCommand):
         """Perform a POST request to any API endpoint.
 
         Args:
-            endpoint: Endpoint to call, with or without the /api/ prefix.
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
             url: Base Rekono URL.
             headers: Extra HTTP headers in key=value format.
             no_verify: Disable the TLS verification.
@@ -166,7 +157,8 @@ class ApiCommand(RekonoCliCommand):
         """Perform a PUT request to any API endpoint.
 
         Args:
-            endpoint: Endpoint to call, with or without the /api/ prefix.
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
             url: Base Rekono URL.
             headers: Extra HTTP headers in key=value format.
             no_verify: Disable the TLS verification.
@@ -200,7 +192,8 @@ class ApiCommand(RekonoCliCommand):
         """Perform a DELETE request to any API endpoint.
 
         Args:
-            endpoint: Endpoint to call, with or without the /api/ prefix.
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
             url: Base Rekono URL.
             headers: Extra HTTP headers in key=value format.
             no_verify: Disable the TLS verification.

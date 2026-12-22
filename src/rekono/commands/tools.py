@@ -1,27 +1,27 @@
 """CLI command to manage Tool entities."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 
 
 class ToolsCommand(EntityCommand):
     """CLI command to manage Tool entities."""
 
-    supported_commands: ClassVar[list[str]] = ["get"]
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all tools or one if ID is provided",
-    }
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        click.option(
-            "--installed/--not-installed",
-            "is_installed",
-            default=None,
-            help="Filter by tools that are installed or not",
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all tools or one if ID is provided",
+            [
+                click.option(
+                    "--installed/--not-installed",
+                    "is_installed",
+                    default=None,
+                    help="Filter by tools that are installed or not",
+                ),
+            ],
         ),
     ]
 

@@ -1,12 +1,11 @@
-"""Base CLI commands to manage findings entities."""
+"""Subcommands shared by the commands to manage findings entities."""
 
-from collections.abc import Callable
-from typing import ClassVar
+from collections.abc import Callable, Sequence
 
 import click
 
 from rekono.client.enums import TriageStatus
-from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.filters import (
     execution_filter,
     executor_filter,
@@ -25,66 +24,72 @@ from rekono.framework.filters import (
 )
 
 
-class FindingsCommand(EntityCommand):
-    """CLI command to manage findings entities."""
+def findings_subcommands(filters: Sequence[Callable]) -> list[Subcommand]:
+    """Get the subcommands to manage findings entities.
 
-    supported_commands: ClassVar[list[str]] = ["get", "fix", "unfix"]
-    commands_mapping: ClassVar[dict[str, str]] = {
-        "get": "get_entity",
-        "unfix": "delete_entity",
-    }
-    actions_mapping: ClassVar[dict[str, str]] = {"fix": "fix", "unfix": "fix"}
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all findings or one if ID is provided",
-        "fix": "Mark finding as fixed",
-        "unfix": "Mark finding as not fixed",
-    }
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        project_filter,
-        target_filter,
-        task_filter,
-        tool_filter,
-        fixed_filter,
-        fixed_after_filter,
-        fixed_before_filter,
-        execution_filter,
-        executor_filter,
-        user_input_filter,
-    ]
+    Args:
+        filters: Specific filters, that are added to the ones shared by all findings.
 
-
-class TriageFindingsCommand(FindingsCommand):
-    """CLI command to manage findings entities that can be triaged."""
-
-    supported_commands: ClassVar[list[str]] = [
-        *FindingsCommand.supported_commands,
-        "triage",
-    ]
-    commands_mapping: ClassVar[dict[str, str]] = {
-        **FindingsCommand.commands_mapping,
-        "triage": "put_entity",
-    }
-    help_messages: ClassVar[dict[str, str]] = {
-        **FindingsCommand.help_messages,
-        "triage": "Triage finding",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "--status",
-            "triage_status",
-            type=click.Choice([t.value for t in TriageStatus]),
-            required=True,
-            help="Triage status",
+    Returns:
+        The subcommands to get, fix and unfix findings.
+    """
+    return [
+        Subcommand.get(
+            "Get all findings or one if ID is provided",
+            [
+                project_filter,
+                target_filter,
+                task_filter,
+                tool_filter,
+                fixed_filter,
+                fixed_after_filter,
+                fixed_before_filter,
+                execution_filter,
+                executor_filter,
+                user_input_filter,
+                *filters,
+            ],
         ),
-        click.option(
-            "-c", "--comment", "triage_comment", type=str, help="Triage comment"
-        ),
+        Subcommand("fix", "post_entity", "Mark finding as fixed", action="fix"),
+        Subcommand("unfix", "delete_entity", "Mark finding as not fixed", action="fix"),
     ]
-    filter_options: ClassVar[list[Callable]] = [
-        *FindingsCommand.filter_options,
-        triage_filter,
-        triage_user_filter,
-        triage_after_filter,
-        triage_before_filter,
+
+
+def triage_findings_subcommands(filters: Sequence[Callable]) -> list[Subcommand]:
+    """Get the subcommands to manage findings entities that can be triaged.
+
+    Args:
+        filters: Specific filters, that are added to the ones shared by all the findings
+            that can be triaged.
+
+    Returns:
+        The subcommands to get, fix, unfix and triage findings.
+    """
+    return [
+        *findings_subcommands(
+            [
+                triage_filter,
+                triage_user_filter,
+                triage_after_filter,
+                triage_before_filter,
+                *filters,
+            ]
+        ),
+        Subcommand(
+            "triage",
+            "put_entity",
+            "Triage finding",
+            options=[
+                click.option(
+                    "--status",
+                    "triage_status",
+                    type=click.Choice([t.value for t in TriageStatus]),
+                    required=True,
+                    help="Triage status",
+                ),
+                click.option(
+                    "-c", "--comment", "triage_comment", type=str, help="Triage comment"
+                ),
+            ],
+        ),
     ]

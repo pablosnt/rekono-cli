@@ -4,43 +4,73 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar, cast
+from urllib.parse import quote
 
 import click
 from requests.models import Response
 
 from rekono.framework.arguments import id_mandatory_argument, id_optional_argument
 from rekono.framework.commands.api import ApiCommand
-from rekono.framework.filters import ordering_filter, search_filter
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.options import download_option, json_option
 
 
 class EntityCommand(ApiCommand):
     """Base Rekono CLI command to make specific entity operations using API."""
 
-    supported_commands: ClassVar[list[str]] = ["get", "create", "update", "delete"]
-    commands_mapping: ClassVar[dict[str, str]] = {
-        "get": "get_entity",
-        "create": "post_entity",
-        "update": "put_entity",
-        "delete": "delete_entity",
-    }
-    default_mapping = "post_entity"
-    filter_options: ClassVar[list[Callable]] = [search_filter, ordering_filter]
+    subcommands: ClassVar[list[Subcommand]] = []
 
     @staticmethod
-    def _get_body_from_options(options: dict[str, Any]) -> str | None:
-        """Get the JSON body from the options provided by the user.
-
-        Only the options whose value is None are omitted, so disabled flags and empty
-        lists are sent to the API.
+    def _get_subcommand(ctx: click.Context) -> Subcommand:
+        """Get the definition of the current command.
 
         Args:
-            options: Values of the entity fields, by name.
+            ctx: Context of the current command. Its parent must be the entity group.
+
+        Returns:
+            The subcommand definition.
+        """
+        return cast(
+            Subcommand,
+            cast(EntityCommand, cast(click.Context, ctx.parent).command).get_subcommand(
+                ctx.info_name
+            ),
+        )
+
+    @staticmethod
+    def _get_parameters_from_options(
+        ctx: click.Context, options: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Get the options that should be sent as entity fields or filters.
+
+        Only the options whose value is None and the ones sent in the path are omitted.
+
+        Args:
+            ctx: Context of the current command.
+            options: Values of the specific options of the command, by name.
+
+        Returns:
+            The values to send, by name.
+        """
+        path_options = EntityCommand._get_subcommand(ctx).path_options
+        return {
+            k: v for k, v in options.items() if v is not None and k not in path_options
+        }
+
+    @staticmethod
+    def _get_body_from_options(
+        ctx: click.Context, options: dict[str, Any]
+    ) -> str | None:
+        """Get the JSON body from the options provided by the user.
+
+        Args:
+            ctx: Context of the current command.
+            options: Values of the specific options of the command, by name.
 
         Returns:
             The JSON body, or None if there are no options to send.
         """
-        body = {k: v for k, v in options.items() if v is not None}
+        body = EntityCommand._get_parameters_from_options(ctx, options)
         return json.dumps(body) if body else None
 
     @staticmethod
@@ -54,12 +84,21 @@ class EntityCommand(ApiCommand):
 
         Returns:
             The endpoint path in /api/<entities>/[<id>/][<action>/] format, where the
-            first part is replaced by the group endpoint if it's defined.
+            first part is replaced by the group endpoint if it's defined, and the
+            action includes the values of its options.
         """
         parent = cast(click.Context, ctx.parent)
         command = cast(EntityCommand, parent.command)
         endpoint = command.endpoint or f"/api/{parent.info_name}/"
-        action = command.actions_mapping.get(cast(str, ctx.info_name))
+        subcommand = EntityCommand._get_subcommand(ctx)
+        action = subcommand.action
+        if action:
+            action = action.format(
+                **{
+                    name: quote(str(ctx.params[name]), safe="")
+                    for name in subcommand.path_options
+                }
+            )
         for value in [id, action]:
             if value:
                 endpoint += f"{value}/"
@@ -107,7 +146,12 @@ class EntityCommand(ApiCommand):
             no_verify=no_verify,
             parameters=[]
             if id
-            else [f"{k}={v}" for k, v in kwargs.items() if v is not None],
+            else [
+                f"{k}={v}"
+                for k, v in EntityCommand._get_parameters_from_options(
+                    ctx, kwargs
+                ).items()
+            ],
             pagination=pagination and not id,
             show_headers=show_headers,
             only_show_status_code=only_show_status_code,
@@ -152,7 +196,7 @@ class EntityCommand(ApiCommand):
             url=url,
             headers=headers,
             no_verify=no_verify,
-            body=EntityCommand._get_body_from_options(kwargs),
+            body=EntityCommand._get_body_from_options(ctx, kwargs),
             show_headers=show_headers,
             only_show_status_code=only_show_status_code,
             quiet=quiet,
@@ -197,7 +241,7 @@ class EntityCommand(ApiCommand):
             url=url,
             headers=headers,
             no_verify=no_verify,
-            body=EntityCommand._get_body_from_options(kwargs),
+            body=EntityCommand._get_body_from_options(ctx, kwargs),
             show_headers=show_headers,
             only_show_status_code=only_show_status_code,
             quiet=quiet,
@@ -217,6 +261,7 @@ class EntityCommand(ApiCommand):
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
+        **kwargs: Any,
     ):
         """Delete an entity or revert an action on it.
 
@@ -229,6 +274,7 @@ class EntityCommand(ApiCommand):
             show_headers: Display the response headers along with the data.
             only_show_status_code: Only display the response status code.
             quiet: Don't display anything from the response.
+            **kwargs: Options sent in the path, that are obtained from the context.
         """
         ctx.invoke(
             EntityCommand.delete,

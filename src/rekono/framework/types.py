@@ -20,6 +20,9 @@ class IsoDateTime(click.DateTime):
 
         Returns:
             The date and time in ISO format, including the local time zone.
+
+        Raises:
+            click.BadParameter: The value doesn't match any of the accepted formats.
         """
         return super().convert(value, param, ctx).astimezone().isoformat()
 
@@ -43,5 +46,8 @@ class PositionChoice(click.Choice):
 
         Returns:
             The position of the value in the list of choices, starting by one.
+
+        Raises:
+            click.BadParameter: The value isn't one of the choices.
         """
         return list(self.choices).index(super().convert(value, param, ctx)) + 1

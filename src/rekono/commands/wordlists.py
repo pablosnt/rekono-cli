@@ -8,40 +8,41 @@ import click
 
 from rekono.client.enums import WordlistType
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.options import json_option
+
+write_options: list[Callable] = [
+    click.option("-n", "--name", "name", required=True, type=str, help="Wordlist name"),
+    click.option(
+        "-t",
+        "--type",
+        "type",
+        required=False,
+        default=WordlistType.ENDPOINT.value,
+        type=click.Choice([t.value for t in WordlistType]),
+        help="Wordlist type",
+    ),
+]
 
 
 class WordlistsCommand(EntityCommand):
     """CLI command to manage Wordlist entities."""
 
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all wordlists or one if ID is provided",
-        "create": "Create wordlist",
-        "update": "Update wordlist",
-        "delete": "Delete wordlist",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "-n", "--name", "name", required=True, type=str, help="Wordlist name"
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all wordlists or one if ID is provided",
+            [
+                click.option(
+                    "--type",
+                    "type",
+                    type=click.Choice([t.value for t in WordlistType]),
+                    help="Filter by wordlist type",
+                ),
+            ],
         ),
-        click.option(
-            "-t",
-            "--type",
-            "type",
-            required=False,
-            default=WordlistType.ENDPOINT.value,
-            type=click.Choice([t.value for t in WordlistType]),
-            help="Wordlist type",
-        ),
-    ]
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        click.option(
-            "--type",
-            "type",
-            type=click.Choice([t.value for t in WordlistType]),
-            help="Filter by wordlist type",
-        ),
+        Subcommand.create("Create wordlist", write_options),
+        Subcommand.update("Update wordlist", write_options),
+        Subcommand.delete("Delete wordlist"),
     ]
 
     @staticmethod

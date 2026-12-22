@@ -1,6 +1,5 @@
-"""CLI command to manage Integration entities."""
+"""CLI commands to manage integrations and their specific settings."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
@@ -13,33 +12,36 @@ from rekono.commands.integrations.telegram import telegram
 from rekono.commands.integrations.virustotal import virustotal
 from rekono.commands.integrations.vulncheck import vulncheck
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 
 
 class IntegrationsCommand(EntityCommand):
     """CLI command to manage Integration entities."""
 
-    supported_commands: ClassVar[list[str]] = ["get", "update"]
     id_type = click.STRING  # Integrations are identified by their key
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all integrations or one if ID is provided",
-        "update": "Enable or disable integration",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "--enabled/--disabled",
-            "enabled",
-            required=True,
-            default=None,
-            help="Enable or disable integration",
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all integrations or one if ID is provided",
+            [
+                click.option(
+                    "--enabled/--disabled",
+                    "enabled",
+                    default=None,
+                    help="Filter by integrations that are enabled or not",
+                ),
+            ],
         ),
-    ]
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        click.option(
-            "--enabled/--disabled",
-            "enabled",
-            default=None,
-            help="Filter by integrations that are enabled or not",
+        Subcommand.update(
+            "Enable or disable integration",
+            [
+                click.option(
+                    "--enabled/--disabled",
+                    "enabled",
+                    required=True,
+                    default=None,
+                    help="Enable or disable integration",
+                ),
+            ],
         ),
     ]
 

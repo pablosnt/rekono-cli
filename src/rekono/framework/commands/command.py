@@ -3,7 +3,7 @@
 import json
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from copy import deepcopy
 from typing import Any, ClassVar
 from urllib.parse import urlparse
@@ -14,6 +14,7 @@ from requests.models import Response
 
 from rekono.client.api import Rekono
 from rekono.framework.arguments import id_mandatory_argument
+from rekono.framework.commands.subcommand import Subcommand
 
 
 class RekonoCliCommand(click.Group):
@@ -21,23 +22,24 @@ class RekonoCliCommand(click.Group):
 
     api_token_env = "REKONO_TOKEN"  # nosec
     backend_url_env = "REKONO_URL"
-    supported_commands: ClassVar[list[str]] = []
-    # Method that runs each command
-    commands_mapping: ClassVar[dict[str, str]] = {}
-    # Method for the commands without mapping. If None, those commands aren't available
-    default_mapping: str | None = None
-    # Mapping between commands and API actions on one entity. For example, "unfix" is
-    # DELETE /api/<entities>/<id>/fix/, so its method is delete_entity and its action, fix
-    actions_mapping: ClassVar[dict[str, str]] = {}
+    subcommands: ClassVar[list[Subcommand]] = []
     endpoint: str | None = None  # Only needed if it's different from the group name
     id_type: click.ParamType = click.INT
     single_id: int | None = 1  # Id used when there is only one entity of its type
-    help_messages: ClassVar[dict[str, str]] = {}
     api_options: ClassVar[list[Callable]] = []
     display_options: ClassVar[list[Callable]] = []
-    write_options: ClassVar[list[Callable]] = []  # For both creation and update
-    create_options: ClassVar[list[Callable]] = []  # Only for creation
-    filter_options: ClassVar[list[Callable]] = []
+
+    @classmethod
+    def get_subcommand(cls, name: str | None) -> Subcommand | None:
+        """Get the definition of a subcommand.
+
+        Args:
+            name: Subcommand name.
+
+        Returns:
+            The subcommand definition, or None if it isn't declared.
+        """
+        return next((s for s in cls.subcommands if s.name == name), None)
 
     def list_commands(self, ctx: click.Context) -> list[str]:
         """List the names of the available commands.
@@ -46,55 +48,42 @@ class RekonoCliCommand(click.Group):
             ctx: Context of the current command.
 
         Returns:
-            The declared commands in their original order, followed by the nested ones.
+            The declared commands in their original order, followed by the nested ones
+            sorted by name.
         """
-        return [*self.supported_commands, *sorted(self.commands)]
+        return [*[s.name for s in self.subcommands], *sorted(self.commands)]
 
     def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
-        """Build the command with the options that match its method.
+        """Build the command from its subcommand definition.
 
         Args:
             ctx: Context of the current command.
             cmd_name: Command name provided by the user.
 
         Returns:
-            The command, or None if it isn't supported or its method doesn't exist.
+            The command, or None if it isn't declared.
         """
         if cmd_name in self.commands:
             return self.commands[cmd_name]
-        related_command_method = self.commands_mapping.get(
-            cmd_name, self.default_mapping
-        )
-        if (
-            cmd_name in self.supported_commands
-            and related_command_method
-            and hasattr(self, related_command_method)
-        ):
-            # Copy command, because the same method can be shared by multiple commands
-            command: click.Command = deepcopy(getattr(self, related_command_method))
-            command.help = self.help_messages.get(cmd_name)
-            if cmd_name in self.actions_mapping:
-                if related_command_method == "post_entity":
-                    # Require the Id here, because post_entity doesn't declare it
-                    self._apply_command_options(command, [id_mandatory_argument])
-            elif related_command_method == "post_entity":
-                self._apply_command_options(
-                    command, [*self.write_options, *self.create_options]
-                )
-            elif related_command_method in ["put_entity", "put_single_entity"]:
-                self._apply_command_options(command, self.write_options)
-            elif related_command_method == "get_entity":
-                self._apply_command_options(command, self.filter_options)
-            for param in command.params:
-                if param.name == "id":
-                    param.type = self.id_type
-            self._apply_command_options(command, self.api_options)
-            self._apply_command_options(command, self.display_options)
-            return command
-        return None
+        subcommand = self.get_subcommand(cmd_name)
+        if not subcommand:
+            return None
+        # Copy command, because the same method can be shared by multiple subcommands
+        command: click.Command = deepcopy(getattr(self, subcommand.method))
+        command.help = subcommand.help
+        if subcommand.action and all(p.name != "id" for p in command.params):
+            # Actions are always performed on one entity
+            self._apply_command_options(command, [id_mandatory_argument])
+        self._apply_command_options(command, subcommand.options)
+        for param in command.params:
+            if param.name == "id":
+                param.type = self.id_type
+        self._apply_command_options(command, self.api_options)
+        self._apply_command_options(command, self.display_options)
+        return command
 
     def _apply_command_options(
-        self, command: Callable, options: list[Callable]
+        self, command: Callable, options: Sequence[Callable]
     ) -> Callable:
         """Add options to a command.
 
@@ -286,8 +275,8 @@ class RekonoCliCommand(click.Group):
 
         Args:
             responses: API responses to save.
-            filepath: Path of the JSON file, that is overwritten if it exists. If it's
-                None, nothing is saved.
+            filepath: Path of the JSON file, that is overwritten if it exists. If there
+                is no path, nothing is saved.
         """
         if not filepath:
             return

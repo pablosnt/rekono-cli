@@ -1,45 +1,53 @@
 """CLI command to manage Target entities."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
 
 from rekono.client.enums import TargetType
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.filters import project_filter
 
 
 class TargetsCommand(EntityCommand):
     """CLI command to manage Target entities."""
 
-    supported_commands: ClassVar[list[str]] = [
-        "get",
-        "create",
-        "delete",
-    ]
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all targets or one if ID is provided",
-        "create": "Create target",
-        "delete": "Delete target",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "-p", "--project", "project", required=True, type=int, help="Project ID"
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all targets or one if ID is provided",
+            [
+                project_filter,
+                click.option(
+                    "--type",
+                    "type",
+                    type=click.Choice([t.value for t in TargetType]),
+                    help="Filter by target type",
+                ),
+            ],
         ),
-        click.option(
-            "-t", "--target", "target", required=True, type=str, help="Target address"
+        Subcommand.create(
+            "Create target",
+            [
+                click.option(
+                    "-p",
+                    "--project",
+                    "project",
+                    required=True,
+                    type=int,
+                    help="Project ID",
+                ),
+                click.option(
+                    "-t",
+                    "--target",
+                    "target",
+                    required=True,
+                    type=str,
+                    help="Target address",
+                ),
+            ],
         ),
-    ]
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        project_filter,
-        click.option(
-            "--type",
-            "type",
-            type=click.Choice([t.value for t in TargetType]),
-            help="Filter by target type",
-        ),
+        Subcommand.delete("Delete target"),
     ]
 
 

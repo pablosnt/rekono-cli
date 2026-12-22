@@ -102,6 +102,12 @@ class Rekono:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
             requests.HTTPError: The API returned any other error status.
+            requests.exceptions.RetryError: The API kept returning throttling or
+                server errors after all the retries. For POST requests, that aren't
+                retried in this case, it's an HTTPError.
+            requests.ConnectionError: The server can't be reached or doesn't respond.
+            requests.ReadTimeout: The server doesn't respond in time to a POST
+                request.
         """
         if files:
             # Let requests set the multipart Content-Type, as it includes the boundary
@@ -160,7 +166,10 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other error status.
+            requests.HTTPError: The API returned any other client error.
+            requests.exceptions.RetryError: The API kept returning throttling or
+                server errors after all the retries.
+            requests.ConnectionError: The server can't be reached or doesn't respond.
         """
         if not pagination:
             return self._request(self.session.get, endpoint, parameters=parameters)
@@ -197,6 +206,8 @@ class Rekono:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
             requests.HTTPError: The API returned any other error status.
+            requests.ConnectionError: The server can't be reached.
+            requests.ReadTimeout: The server doesn't respond in time.
         """
         if filepath and filepath.is_file():
             with filepath.open("rb") as file:
@@ -221,7 +232,10 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other error status.
+            requests.HTTPError: The API returned any other client error.
+            requests.exceptions.RetryError: The API kept returning throttling or
+                server errors after all the retries.
+            requests.ConnectionError: The server can't be reached or doesn't respond.
         """
         return self._request(self.session.put, endpoint, body=body)
 
@@ -237,6 +251,9 @@ class Rekono:
         Raises:
             AuthenticationError: The API token is missing or invalid.
             AuthorizationError: The user doesn't have the required permissions.
-            requests.HTTPError: The API returned any other error status.
+            requests.HTTPError: The API returned any other client error.
+            requests.exceptions.RetryError: The API kept returning throttling or
+                server errors after all the retries.
+            requests.ConnectionError: The server can't be reached or doesn't respond.
         """
         return self._request(self.session.delete, endpoint)

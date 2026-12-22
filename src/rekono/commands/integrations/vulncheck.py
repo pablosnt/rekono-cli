@@ -1,26 +1,29 @@
 """CLI command to manage VulnCheck settings."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
 
-from rekono.commands.settings import SettingsCommand
+from rekono.commands.settings import settings_subcommands
+from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 
 
-class VulnCheckCommand(SettingsCommand):
+class VulnCheckCommand(EntityCommand):
     """CLI command to manage VulnCheck settings."""
 
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "--api-token",
-            "api_token",
-            type=str,
-            prompt="VulnCheck API token",
-            hide_input=True,
-            help="VulnCheck API token",
-        ),
-    ]
+    subcommands: ClassVar[list[Subcommand]] = settings_subcommands(
+        [
+            click.option(
+                "--api-token",
+                "api_token",
+                type=str,
+                prompt="VulnCheck API token",
+                hide_input=True,
+                help="VulnCheck API token",
+            ),
+        ]
+    )
 
 
 @click.group("vulncheck", cls=VulnCheckCommand)

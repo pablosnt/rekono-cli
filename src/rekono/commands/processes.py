@@ -6,38 +6,35 @@ from typing import ClassVar
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.filters import configuration_filter, tag_filter, tool_filter
 from rekono.framework.options import tags_option
+
+write_options: list[Callable] = [
+    click.option("-n", "--name", "name", required=True, type=str, help="Process name"),
+    click.option(
+        "-d",
+        "--description",
+        "description",
+        required=True,
+        type=str,
+        help="Process description",
+    ),
+    tags_option,
+]
 
 
 class ProcessesCommand(EntityCommand):
     """CLI command to manage Process entities."""
 
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all processes or one if ID is provided",
-        "create": "Create process",
-        "update": "Update process",
-        "delete": "Delete process",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "-n", "--name", "name", required=True, type=str, help="Process name"
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all processes or one if ID is provided",
+            [configuration_filter, tool_filter, tag_filter],
         ),
-        click.option(
-            "-d",
-            "--description",
-            "description",
-            required=True,
-            type=str,
-            help="Process description",
-        ),
-        tags_option,
-    ]
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        configuration_filter,
-        tool_filter,
-        tag_filter,
+        Subcommand.create("Create process", write_options),
+        Subcommand.update("Update process", write_options),
+        Subcommand.delete("Delete process"),
     ]
 
 

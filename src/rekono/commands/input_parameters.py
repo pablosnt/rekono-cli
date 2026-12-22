@@ -1,51 +1,59 @@
-"""CLI command to manage technologies and vulnerabilities used as task inputs."""
+"""CLI commands to manage technologies and vulnerabilities used as task inputs."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.filters import project_filter, target_filter
 
 
-class InputParametersCommand(EntityCommand):
-    """CLI command to manage input parameters."""
-
-    supported_commands: ClassVar[list[str]] = ["get", "create"]
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        project_filter,
-        target_filter,
-    ]
-
-
-class InputTechnologiesCommand(InputParametersCommand):
+class InputTechnologiesCommand(EntityCommand):
     """CLI command to manage InputTechnology entities."""
 
     endpoint = "/api/parameters/technologies/"
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all input technologies or one if ID is provided",
-        "create": "Create input technology",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option(
-            "-n", "--name", "name", type=str, required=True, help="Technology name"
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all input technologies or one if ID is provided",
+            [project_filter, target_filter],
         ),
-        click.option("-v", "--version", "version", type=str, help="Technology version"),
+        Subcommand.create(
+            "Create input technology",
+            [
+                click.option(
+                    "-n",
+                    "--name",
+                    "name",
+                    type=str,
+                    required=True,
+                    help="Technology name",
+                ),
+                click.option(
+                    "-v", "--version", "version", type=str, help="Technology version"
+                ),
+            ],
+        ),
     ]
 
 
-class InputVulnerabilitiesCommand(InputParametersCommand):
+class InputVulnerabilitiesCommand(EntityCommand):
     """CLI command to manage InputVulnerability entities."""
 
     endpoint = "/api/parameters/vulnerabilities/"
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all input vulnerabilities or one if ID is provided",
-        "create": "Create input vulnerability",
-    }
-    write_options: ClassVar[list[Callable]] = [
-        click.option("--cve", "cve", type=str, required=True, help="Vulnerability CVE"),
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all input vulnerabilities or one if ID is provided",
+            [project_filter, target_filter],
+        ),
+        Subcommand.create(
+            "Create input vulnerability",
+            [
+                click.option(
+                    "--cve", "cve", type=str, required=True, help="Vulnerability CVE"
+                ),
+            ],
+        ),
     ]
 
 

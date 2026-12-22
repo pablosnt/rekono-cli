@@ -1,6 +1,7 @@
 """Values accepted by the Rekono API.
 
-The enum values must match the API ones, because they are sent as they are.
+The enum values must match the API ones, because they are sent as they are. The only
+exceptions are the filters by ranked values, that are sent by position.
 """
 
 from enum import Enum

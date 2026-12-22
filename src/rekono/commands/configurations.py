@@ -1,25 +1,22 @@
 """CLI command to manage Configuration entities."""
 
-from collections.abc import Callable
 from typing import ClassVar
 
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.filters import process_filter, tool_filter
 
 
 class ConfigurationsCommand(EntityCommand):
     """CLI command to manage Configuration entities."""
 
-    supported_commands: ClassVar[list[str]] = ["get"]
-    help_messages: ClassVar[dict[str, str]] = {
-        "get": "Get all configurations or one if ID is provided",
-    }
-    filter_options: ClassVar[list[Callable]] = [
-        *EntityCommand.filter_options,
-        tool_filter,
-        process_filter,
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all configurations or one if ID is provided",
+            [tool_filter, process_filter],
+        )
     ]
 
 
