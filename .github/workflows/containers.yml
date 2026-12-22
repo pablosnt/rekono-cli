@@ -1,0 +1,202 @@
+name: Containers
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'release' && 'release' || 'unstable' }}
+  cancel-in-progress: false
+
+env:
+  DOCKER_USER: pablosnt
+  IMAGE_NAME: rekono-cli
+
+jobs:
+  build:
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    environment: docker-hub
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    name: Build rekono-cli - ${{ matrix.arch }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          username: ${{ env.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+          logout: true
+
+      - name: Get metadata
+        id: metadata
+        run: |
+          CLI_VERSION=$(grep -oP '^VERSION = "\K[^"]+' src/rekono/__init__.py | head -1)
+          echo "version=$CLI_VERSION" >> "$GITHUB_OUTPUT"
+          echo "date=$(date --rfc-3339=seconds)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,"name=docker.io/${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}",push-by-digest=true,name-canonical=true,push=true
+          sbom: true
+          provenance: mode=max
+          build-args: |
+            LABEL_CREATED=${{ steps.metadata.outputs.date }}
+            LABEL_VERSION=${{ github.event_name == 'release' && github.event.release.name || format('{0}-dev', steps.metadata.outputs.version) }}
+            LABEL_REVISION=${{ github.sha }}
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: digests-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  push:
+    name: Push rekono-cli
+    needs: build
+    runs-on: ubuntu-latest
+    environment: docker-hub
+    permissions:
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Download digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          username: ${{ env.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+          logout: true
+
+      - name: Push multi-platform image
+        id: push
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          RELEASE_NAME: ${{ github.event.release.name }}
+        run: |
+          IMAGE="docker.io/$DOCKER_USER/$IMAGE_NAME"
+          TAGS=(-t "$IMAGE:unstable")
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            TAGS+=(-t "$IMAGE:$RELEASE_NAME" -t "$IMAGE:latest")
+          fi
+          docker buildx imagetools create --metadata-file "$RUNNER_TEMP/metadata.json" "${TAGS[@]}" $(printf "$IMAGE@sha256:%s " *)
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "digest=$(jq -r '."containerimage.descriptor".digest' "$RUNNER_TEMP/metadata.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Attest provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ${{ steps.push.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  trivy:
+    name: Trivy rekono-cli
+    if: ${{ github.event_name != 'release' }}
+    needs: push
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: docker.io/${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:unstable
+          scanners: vuln
+          format: json
+          output: trivy.json
+          exit-code: 1
+          ignore-unfixed: true
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: trivy
+          path: trivy.json
+          if-no-files-found: warn
+
+  dockle:
+    name: Dockle rekono-cli
+    if: ${{ github.event_name != 'release' }}
+    needs: push
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Dockle
+        uses: goodwithtech/dockle-action@e30e6af832aad6ea7dca2a248d31a85eab6dbd68
+        with:
+          image: docker.io/${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:unstable
+          format: json
+          output: dockle.json
+          exit-code: 1
+          exit-level: warn
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dockle
+          path: dockle.json
+          if-no-files-found: warn
