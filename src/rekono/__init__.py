@@ -1,3 +1,3 @@
-"""Rekono CLI."""
+"""Command line client for the Rekono API."""
 
-VERSION = "2.0.1-1"
+VERSION = "3.0.0"

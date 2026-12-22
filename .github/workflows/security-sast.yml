@@ -3,85 +3,80 @@ on:
   workflow_dispatch:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  gitleaks:
-    name: GitLeaks
+  semgrep:
+    name: Semgrep
     runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.166.0@sha256:c180f0c93a17b420c0af5006214a29d3c747c5459c732b740191adf657dd0068
     steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
-
-      - uses: gitleaks/gitleaks-action@4df650038e2eb9f7329218df929c2780866e61a3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_NOTIFY_USER_LIST: "@pablosnt"
-          GITLEAKS_ENABLE_COMMENTS: true
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: true
-          GITLEAKS_ENABLE_SUMMARY: true
-
-  sast:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Semgrep CLI
-            tool: semgrep
-            version: 1.52.0
-            path: src/
-            report: semgrep-cli.json
-            arguments: --config=auto --error --json
-          - name: Semgrep CI/CD
-            tool: semgrep
-            version: 1.52.0
-            path: .github/workflows
-            report: semgrep-cicd.json
-            arguments: --config=auto --error --json
-          - name: Bandit
-            tool: bandit
-            version: latest
-            path: src/
-            report: bandit.json
-            arguments: -r --skip=B105,B106 -f json
-    name: ${{ matrix.name }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-
-      - name: Setup Python 3
-        uses: actions/setup-python@v4
-        with:
-          python-version: 3.11
+          persist-credentials: false
       
-      - uses: dorny/paths-filter@3c49e64ca26115121162fb767bc6af9e8d059f1a
-        id: changes
-        name: Path filter
-        with:
-          filters: |
-            path:
-              - '${{ matrix.path }}/**'
-
-      - name: Installation
-        if: ${{ matrix.version == 'latest' && (steps.changes.outputs.path == 'true' || github.event_name != 'pull_request') }}
-        run: pip install ${{ matrix.tool }}
-      
-      - name: Installation
-        if: ${{ matrix.version != 'latest' && (steps.changes.outputs.path == 'true' || github.event_name != 'pull_request') }}
-        run: pip install ${{ matrix.tool }}==${{ matrix.version }}
-      
-      - name: Scan
-        if: ${{ steps.changes.outputs.path == 'true' || github.event_name != 'pull_request' }}
-        run: ${{ matrix.tool }} ${{ matrix.arguments }} -o ${{ matrix.report }} ${{ matrix.path }}
+      - name: Semgrep
+        run: semgrep scan --config=auto --error --json -o semgrep.json .
       
       - name: Upload report as GitHub artifact
-        if: ${{ !cancelled() && (steps.changes.outputs.path == 'true' || github.event_name != 'pull_request') }}
-        uses: actions/upload-artifact@v3
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ${{ matrix.tool }}
-          path: ${{ matrix.report }}
+          name: Semgrep
+          path: semgrep.json
           if-no-files-found: warn
-      
+
+  bandit:
+    name: Bandit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+
+      - name: Bandit
+        run: uvx bandit -r -f json -o bandit.json src
+
+      - name: Upload report as GitHub artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Bandit
+          path: bandit.json
+          if-no-files-found: warn
+
+  zizmor:
+    name: Zizmor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor 🌈
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1
+        with:
+          advanced-security: false

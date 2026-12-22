@@ -1,44 +1,44 @@
 """CLI command to manage Step entities."""
 
+from typing import ClassVar
+
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
+from rekono.framework.filters import configuration_filter, process_filter, tool_filter
 
 
 class StepsCommand(EntityCommand):
     """CLI command to manage Step entities."""
 
-    # Help messages for each command
-    help_messages = {
-        "get": "Get all steps or one if ID is provided",
-        "create": "Create step",
-        "update": "Update step",
-        "delete": "Delete step",
-    }
-    # Specific options for post and put
-    entity_options = [
-        click.option(
-            "-p", "--process", "process", required=True, type=int, help="Process ID"
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all steps or one if ID is provided",
+            [process_filter, configuration_filter, tool_filter],
         ),
-        click.option(
-            "-t", "--tool", "tool_id", required=True, type=int, help="Tool ID"
+        Subcommand.create(
+            "Create step",
+            [
+                click.option(
+                    "-p",
+                    "--process",
+                    "process_id",
+                    required=True,
+                    type=int,
+                    help="Process ID",
+                ),
+                click.option(
+                    "-c",
+                    "--configuration",
+                    "configuration_id",
+                    required=True,
+                    type=int,
+                    help="Configuration ID",
+                ),
+            ],
         ),
-        click.option(
-            "-c",
-            "--configuration",
-            "configuration_id",
-            required=True,
-            type=int,
-            help="Configuration ID",
-        ),
-        click.option(
-            "--priority",
-            "priority",
-            required=False,
-            default=1,
-            type=int,
-            help="Step priority within process",
-        ),
+        Subcommand.delete("Delete step"),
     ]
 
 

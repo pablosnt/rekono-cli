@@ -1,25 +1,24 @@
-"""Definition of base CLI options used by multiple commands."""
+"""Click options shared by multiple commands."""
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import click
 
 from rekono.framework.commands.command import RekonoCliCommand
 
-# URL option
 url_option: Callable = click.option(
     "-u",
     "--url",
     "url",
     type=str,
-    required=False,
+    required=True,
     envvar=RekonoCliCommand.backend_url_env,
-    default="http://127.0.0.1:8000",
+    default="https://localhost",
+    show_default=True,
     help="Base URL to the Rekono backend",
 )
 
-# Extra request headers option
 headers_option: Callable = click.option(
     "-h",
     "--header",
@@ -31,16 +30,15 @@ headers_option: Callable = click.option(
     help='HTTP header to send in format "<key>=value"',
 )
 
-# Option to disable TLS verification
 no_verify_option: Callable = click.option(
     "--no-verify",
     "no_verify",
     is_flag=True,
     default=False,
+    envvar=RekonoCliCommand.no_verify_env,
     help="Disable TLS verification",
 )
 
-# Request parameters option
 parameters_option: Callable = click.option(
     "-p",
     "--parameter",
@@ -52,12 +50,10 @@ parameters_option: Callable = click.option(
     help='HTTP parameter to send in format "<key>=value"',
 )
 
-# Request body option
 body_option: Callable = click.option(
     "-b", "--body", "body", type=str, required=False, help="HTTP body to send in JSON"
 )
 
-# Filepath to upload option
 file_option: Callable = click.option(
     "-f",
     "--file",
@@ -68,7 +64,6 @@ file_option: Callable = click.option(
     help="File to upload",
 )
 
-# Option to iterate over all API pages
 all_pages_option: Callable = click.option(
     "-a",
     "--all-pages",
@@ -78,7 +73,25 @@ all_pages_option: Callable = click.option(
     help="Perform pagination over all pages",
 )
 
-# Option to show response headers
+page_option: Callable = click.option(
+    "--page",
+    "page",
+    type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
+    help="Page to get",
+)
+
+limit_option: Callable = click.option(
+    "-l",
+    "--limit",
+    "limit",
+    type=click.IntRange(min=1, max=1000),
+    default=100,
+    show_default=True,
+    help="Number of entities per page",
+)
+
 show_headers_option: Callable = click.option(
     "-s",
     "--show-headers",
@@ -88,7 +101,6 @@ show_headers_option: Callable = click.option(
     help="Show response headers",
 )
 
-# Option to only show response status
 show_status_code_option: Callable = click.option(
     "--status-code",
     "only_show_status_code",
@@ -97,7 +109,6 @@ show_status_code_option: Callable = click.option(
     help="Only show response status code",
 )
 
-# Option to don't show anything
 quiet_option: Callable = click.option(
     "--quiet",
     "quiet",
@@ -106,7 +117,6 @@ quiet_option: Callable = click.option(
     help="Don't show anything from response",
 )
 
-# JSON output option
 json_option: Callable = click.option(
     "-j",
     "--json",
@@ -116,7 +126,6 @@ json_option: Callable = click.option(
     help="Save response data in JSON file",
 )
 
-# Tags option used by multiple commands
 tags_option: Callable = click.option(
     "-t",
     "--tag",
@@ -126,4 +135,23 @@ tags_option: Callable = click.option(
     required=False,
     default=[],
     help="Related tags",
+)
+
+# Updates replace all the tags, so the current ones are removed if none are provided
+replace_tags_option: Callable = click.option(
+    "-t",
+    "--tag",
+    "tags",
+    multiple=True,
+    type=str,
+    help="Related tags, that replace the current ones. All are removed if none",
+)
+
+download_option: Callable = click.option(
+    "-o",
+    "--output",
+    "download_filepath",
+    type=click.Path(dir_okay=False, writable=True, path_type=Path),
+    required=True,
+    help="Filepath where the downloaded file should be saved",
 )

@@ -1,39 +1,63 @@
 """CLI command to manage Wordlist entities."""
 
 import json
-from typing import Any, List
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 import click
 
 from rekono.client.enums import WordlistType
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
 from rekono.framework.options import json_option
+
+name_option: Callable = click.option(
+    "-n", "--name", "name", required=True, type=str, help="Wordlist name"
+)
+
+
+def type_option(default: str | None) -> Callable:
+    """Get the option to set the wordlist type.
+
+    Args:
+        default: Type used if the option isn't provided. None to make it required,
+            because updates replace the current type.
+
+    Returns:
+        The Click decorator of the option.
+    """
+    defaults = {"default": default, "show_default": True} if default else {}
+    return click.option(
+        "-t",
+        "--type",
+        "type",
+        required=default is None,
+        type=click.Choice([t.value for t in WordlistType]),
+        help="Wordlist type",
+        **defaults,
+    )
 
 
 class WordlistsCommand(EntityCommand):
     """CLI command to manage Wordlist entities."""
 
-    # Help messages for each command
-    help_messages = {
-        "get": "Get all wordlists or one if ID is provided",
-        "create": "Create wordlist",
-        "update": "Update wordlist",
-        "delete": "Delete wordlist",
-    }
-    # Specific options for post and put
-    entity_options = [
-        click.option(
-            "-n", "--name", "name", required=True, type=str, help="Wordlist name"
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all wordlists or one if ID is provided",
+            [
+                click.option(
+                    "--type",
+                    "type",
+                    type=click.Choice([t.value for t in WordlistType]),
+                    help="Filter by wordlist type",
+                ),
+            ],
         ),
-        click.option(
-            "-t",
-            "--type",
-            "type",
-            required=False,
-            default=WordlistType.ENDPOINT.value,
-            type=click.Choice([t.value for t in WordlistType]),
-            help="Wordlist name",
+        Subcommand.create(
+            "Create wordlist", [name_option, type_option(WordlistType.ENDPOINT.value)]
         ),
+        Subcommand.update("Update wordlist", [name_option, type_option(None)]),
+        Subcommand.delete("Delete wordlist"),
     ]
 
     @staticmethod
@@ -51,27 +75,29 @@ class WordlistsCommand(EntityCommand):
     def post_entity(
         ctx: click.Context,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
         json_output: str,
-        **kwargs: Any
+        **kwargs: Any,
     ) -> None:
-        """POST request to create specific entity via Rekono API.
+        """Create a wordlist from a file.
+
+        This overrides the base method to upload the required file.
 
         Args:
-            ctx (click.Context): Click context.
-            filepath (str): Filepath to upload as wordlist file.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-            kwargs (Any): Variable fields that will be sent as body
+            ctx: Context of the current command.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+            **kwargs: Path of the wordlist file, as filepath, and the wordlist fields to
+                send in the body.
         """
         filepath = kwargs.pop("filepath")
         ctx.invoke(
