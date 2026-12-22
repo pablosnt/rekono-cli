@@ -1,18 +1,22 @@
-ARG PYTHON_VERSION=3.13
+FROM ghcr.io/astral-sh/uv:trixie-slim AS build
+
+COPY .python-version pyproject.toml uv.lock /code/
+COPY src /code/src
+WORKDIR /code
+
+RUN mkdir -p /opt/python/ /data && \
+    # Explicitly install python in order to export it to the next stage
+    uv python install --managed-python --install-dir /tmp/python && \
+    # Save python environment
+    mv $(find /tmp/python -maxdepth 1 -type d -name 'cpython-*')/* /opt/python/ && \
+    # Remove pip as uv doesn't need it
+    uv pip uninstall --python /opt/python/bin/python --break-system-packages pip && \
+    rm -rf /opt/python/lib/python*/ensurepip && \
+    # Install python dependencies
+    uv sync --compile-bytecode --no-dev --no-editable --locked --project /code --python /opt/python/bin/python
 
 
-FROM ghcr.io/astral-sh/uv:python${PYTHON_VERSION}-trixie-slim AS build
-
-ENV UV_COMPILE_BYTECODE=1
-
-WORKDIR /app
-COPY pyproject.toml uv.lock ./
-COPY src ./src
-
-RUN uv sync --locked --no-dev --no-editable
-
-
-FROM python:${PYTHON_VERSION}-slim-trixie
+FROM gcr.io/distroless/base-debian13:nonroot
 
 ARG LABEL_CREATED
 ARG LABEL_VERSION
@@ -29,15 +33,12 @@ LABEL org.opencontainers.image.created=$LABEL_CREATED \
       org.opencontainers.image.source="https://github.com/pablosnt/rekono-cli" \
       org.opencontainers.image.licenses="GPL-3.0"
 
-RUN useradd --system --uid 65532 rekono \
-    && mkdir /data \
-    && chown rekono:rekono /data
+ENV PATH=/code/.venv/bin:$PATH
 
-COPY --from=build /app/.venv /app/.venv
+COPY --from=build /code/.venv /code/.venv
+COPY --from=build /opt/python /opt/python
+COPY --from=build --chown=65532:65532 /data /data
 
-ENV PATH=/app/.venv/bin:$PATH
-
-USER rekono
 WORKDIR /data
 
 ENTRYPOINT ["rekono-cli"]

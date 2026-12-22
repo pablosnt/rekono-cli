@@ -1,4 +1,5 @@
 *
+!.python-version
 !pyproject.toml
 !uv.lock
 !src/
