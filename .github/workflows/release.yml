@@ -4,32 +4,43 @@ on:
   release:
     types: [published]
 
+permissions: {}
+
 jobs:
   publish-release:
     name: Publish Release
     runs-on: ubuntu-latest
-    environment: Release
-    defaults:
-      run:
-        working-directory: ./src
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
         with:
-          fetch-depth: 0
+          egress-policy: audit
 
-      - uses: actions/setup-python@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: '3.7'
+          persist-credentials: false
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: false
 
       - name: Build Python package
-        run: |
-          python3 -m pip install twine
-          python3 -m pip install -r requirements.txt
-          python3 setup.py sdist
-      
-      - name: Upload package to PyPi
-        run: twine upload dist/*
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: uv build --sdist
+
+      - name: Attest provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: dist/*
+
+      - name: Sign package for PyPI
+        run: uvx pypi-attestations@0.0.32 sign dist/*
+
+      - name: Upload package to PyPI
+        run: uv publish --trusted-publishing always

@@ -1,9 +1,11 @@
-'''Definition of base CLI arguments used by multiple commands.'''
+"""Click arguments shared by multiple commands."""
+
+from collections.abc import Callable
 
 import click
 
-endpoint_argument = click.argument('endpoint', type=str, nargs=1)               # Endpoint argument
+endpoint_argument: Callable = click.argument("endpoint", type=str, nargs=1)
 
-id_optional_argument = click.argument('id', type=int, nargs=1, required=False)  # Id optional argument
+id_optional_argument: Callable = click.argument("id", type=int, nargs=1, required=False)
 
-id_mandatory_argument = click.argument('id', type=int, nargs=1)                 # Id mandatory argument
+id_mandatory_argument: Callable = click.argument("id", type=int, nargs=1)

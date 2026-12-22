@@ -2,37 +2,81 @@ name: SAST
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - '.github/workflows/**'
-      - 'src/rekono/**'
+
+permissions:
+  contents: read
 
 jobs:
   semgrep:
     name: Semgrep
     runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.166.0@sha256:c180f0c93a17b420c0af5006214a29d3c747c5459c732b740191adf657dd0068
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
         with:
-          fetch-depth: 0
-      
-      - name: Setup Python 3
-        uses: actions/setup-python@v4
-        with:
-          python-version: 3.7
+          egress-policy: audit
 
-      - name: Install Semgrep
-        run: pip install semgrep
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       
-      - name: Scan code
-        run: semgrep --config=auto --error --json -o semgrep_code.json src/rekono/
+      - name: Semgrep
+        run: semgrep scan --config=auto --error --json -o semgrep.json .
       
-      - name: Scan workflows
-        run: semgrep --config=auto --error --json -o semgrep_cicd.json .github/workflows/
-      
-      - name: Upload Semgrep report as GitHub artifact
-        uses: actions/upload-artifact@v3
+      - name: Upload report as GitHub artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Semgrep
-          path: semgrep_*.json
+          path: semgrep.json
           if-no-files-found: warn
+
+  bandit:
+    name: Bandit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+
+      - name: Bandit
+        run: uvx bandit -r -f json -o bandit.json src
+
+      - name: Upload report as GitHub artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Bandit
+          path: bandit.json
+          if-no-files-found: warn
+
+  zizmor:
+    name: Zizmor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor 🌈
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1
+        with:
+          advanced-security: false

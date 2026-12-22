@@ -1,27 +1,47 @@
-'''CLI command to manage Step entities.'''
+"""CLI command to manage Step entities."""
+
+from typing import ClassVar
 
 import click
 
 from rekono.framework.commands.entity import EntityCommand
+from rekono.framework.commands.subcommand import Subcommand
+from rekono.framework.filters import configuration_filter, process_filter, tool_filter
 
 
 class StepsCommand(EntityCommand):
-    '''CLI command to manage Step entities.'''
+    """CLI command to manage Step entities."""
 
-    help_messages = {                                                           # Help messages for each command
-        'get': 'Get all steps or one if ID is provided',
-        'create': 'Create step',
-        'update': 'Update step',
-        'delete': 'Delete step',
-    }
-    entity_options = [                                                          # Specific options for post and put
-        click.option('-p', '--process', 'process', required=True, type=int, help='Process ID'),
-        click.option('-t', '--tool', 'tool_id', required=True, type=int, help='Tool ID'),
-        click.option('-c', '--configuration', 'configuration_id', required=True, type=int, help='Configuration ID'),
-        click.option('--priority', 'priority', required=False, default=1, type=int, help='Step priority within process')
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand.get(
+            "Get all steps or one if ID is provided",
+            [process_filter, configuration_filter, tool_filter],
+        ),
+        Subcommand.create(
+            "Create step",
+            [
+                click.option(
+                    "-p",
+                    "--process",
+                    "process_id",
+                    required=True,
+                    type=int,
+                    help="Process ID",
+                ),
+                click.option(
+                    "-c",
+                    "--configuration",
+                    "configuration_id",
+                    required=True,
+                    type=int,
+                    help="Configuration ID",
+                ),
+            ],
+        ),
+        Subcommand.delete("Delete step"),
     ]
 
 
-@click.group('steps', cls=StepsCommand, help='Manage steps')
+@click.group("steps", cls=StepsCommand)
 def steps():
-    '''Manage steps.'''
+    """Manage steps."""

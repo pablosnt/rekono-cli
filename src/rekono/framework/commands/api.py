@@ -1,36 +1,48 @@
-'''Base Rekono CLI command to make API requests.'''
+"""Base Rekono CLI command to make API requests."""
 
-from typing import List
+from collections.abc import Callable
+from pathlib import Path
+from typing import ClassVar
 
 import click
 
 from rekono.framework.arguments import endpoint_argument
 from rekono.framework.commands.command import RekonoCliCommand
-from rekono.framework.options import (all_pages_option, body_option,
-                                      file_option, headers_option, json_option,
-                                      no_verify_option, parameters_option,
-                                      quiet_option, show_headers_option,
-                                      show_status_code_option, url_option)
+from rekono.framework.commands.subcommand import Subcommand
+from rekono.framework.options import (
+    all_pages_option,
+    body_option,
+    file_option,
+    headers_option,
+    json_option,
+    no_verify_option,
+    parameters_option,
+    quiet_option,
+    show_headers_option,
+    show_status_code_option,
+    url_option,
+)
 
 
 class ApiCommand(RekonoCliCommand):
-    '''Base Rekono CLI command to make API requests.'''
+    """Base Rekono CLI command to make API requests."""
 
-    commands = ['get', 'post', 'put', 'delete']                                 # List of supported commands
-    commands_mapping = {                                                        # Mapping between commands and methods
-        'get': 'get',
-        'post': 'post',
-        'put': 'put',
-        'delete': 'delete'
-    }
-    help_messages = {                                                           # Help messages for each command
-        'get': 'GET request to Rekono API',
-        'post': 'POST request to Rekono API',
-        'put': 'PUT request to Rekono API',
-        'delete': 'DELETE request to Rekono API'
-    }
-    api_options = [url_option, headers_option, no_verify_option]                # API options for all commands
-    display_options = [show_headers_option, show_status_code_option, quiet_option]  # Display options for all commands
+    subcommands: ClassVar[list[Subcommand]] = [
+        Subcommand("get", "get", "GET request to Rekono API"),
+        Subcommand("post", "post", "POST request to Rekono API"),
+        Subcommand("put", "put", "PUT request to Rekono API"),
+        Subcommand("delete", "delete", "DELETE request to Rekono API"),
+    ]
+    api_options: ClassVar[list[Callable]] = [
+        url_option,
+        headers_option,
+        no_verify_option,
+    ]
+    display_options: ClassVar[list[Callable]] = [
+        show_headers_option,
+        show_status_code_option,
+        quiet_option,
+    ]
 
     @staticmethod
     @click.command
@@ -41,37 +53,44 @@ class ApiCommand(RekonoCliCommand):
     def get(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
-        parameters: List[str],
+        parameters: list[str],
         pagination: bool,
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
-        json_output: str
+        json_output: str,
     ):
-        '''GET request to Rekono API.
+        """Perform a GET request to any API endpoint.
 
         Args:
-            endpoint (str): Endpoint to call.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            parameters (List[str]): HTTP query parameters to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            pagination (bool): Enable iteration over all API pages.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-        '''
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            parameters: Query parameters in key=value format.
+            pagination: Request all the pages instead of only the first one.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+        """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
         response_or_responses = client.get(
-            ApiCommand._get_endpoint(endpoint),
+            ApiCommand._parse_endpoint(endpoint),
             parameters=ApiCommand._parse_key_value_params(parameters),
-            pagination=pagination
+            pagination=pagination,
         )
-        responses = response_or_responses if isinstance(response_or_responses, list) else [response_or_responses]
-        ApiCommand._display_responses(responses, show_headers, only_show_status_code, quiet)
+        responses = (
+            response_or_responses
+            if isinstance(response_or_responses, list)
+            else [response_or_responses]
+        )
+        ApiCommand._display_responses(
+            responses, show_headers, only_show_status_code, quiet
+        )
         ApiCommand._save_output(responses, json_output)
 
     @staticmethod
@@ -83,32 +102,40 @@ class ApiCommand(RekonoCliCommand):
     def post(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         body: str,
         filepath: str,
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
-        json_output: str
+        json_output: str,
     ):
-        '''POST request to Rekono API.
+        """Perform a POST request to any API endpoint.
 
         Args:
-            endpoint (str): Endpoint to call.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            body (str): HTTP body to send in JSON format.
-            filepath (click.Path): File to upload.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-        '''
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            body: HTTP body in JSON format. If there is a file, its fields are sent
+                as form data.
+            filepath: File to upload, if any.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+        """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
-        response = client.post(ApiCommand._get_endpoint(endpoint), ApiCommand._get_body(body), filepath)
-        ApiCommand._display_responses([response], show_headers, only_show_status_code, quiet)
+        response = client.post(
+            ApiCommand._parse_endpoint(endpoint),
+            ApiCommand._get_body(body),
+            Path(filepath) if filepath else None,
+        )
+        ApiCommand._display_responses(
+            [response], show_headers, only_show_status_code, quiet
+        )
         ApiCommand._save_output([response], json_output)
 
     @staticmethod
@@ -119,30 +146,35 @@ class ApiCommand(RekonoCliCommand):
     def put(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         body: str,
         show_headers: bool,
         only_show_status_code: bool,
         quiet: bool,
-        json_output: str
+        json_output: str,
     ):
-        '''PUT request to Rekono API.
+        """Perform a PUT request to any API endpoint.
 
         Args:
-            endpoint (str): Endpoint to call.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            body (str): HTTP body to send in JSON format.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-        '''
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            body: HTTP body in JSON format.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+            json_output: Path of the JSON file where the data is saved, if any.
+        """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
-        response = client.put(ApiCommand._get_endpoint(endpoint), ApiCommand._get_body(body))
-        ApiCommand._display_responses([response], show_headers, only_show_status_code, quiet)
+        response = client.put(
+            ApiCommand._parse_endpoint(endpoint), ApiCommand._get_body(body)
+        )
+        ApiCommand._display_responses(
+            [response], show_headers, only_show_status_code, quiet
+        )
         ApiCommand._save_output([response], json_output)
 
     @staticmethod
@@ -151,23 +183,26 @@ class ApiCommand(RekonoCliCommand):
     def delete(
         endpoint: str,
         url: str,
-        headers: List[str],
+        headers: list[str],
         no_verify: bool,
         show_headers: bool,
         only_show_status_code: bool,
-        quiet: bool
+        quiet: bool,
     ):
-        '''DELETE request to Rekono API.
+        """Perform a DELETE request to any API endpoint.
 
         Args:
-            endpoint (str): Endpoint to call.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-        '''
+            endpoint: Endpoint to call, with or without the /api/ prefix. It can be a
+                full URL, but everything except its path is ignored.
+            url: Base Rekono URL.
+            headers: Extra HTTP headers in key=value format.
+            no_verify: Disable the TLS verification.
+            show_headers: Display the response headers along with the data.
+            only_show_status_code: Only display the response status code.
+            quiet: Don't display anything from the response.
+        """
         client = ApiCommand._rekono_factory(url, no_verify, headers)
-        response = client.delete(ApiCommand._get_endpoint(endpoint))
-        ApiCommand._display_responses([response], show_headers, only_show_status_code, quiet)
+        response = client.delete(ApiCommand._parse_endpoint(endpoint))
+        ApiCommand._display_responses(
+            [response], show_headers, only_show_status_code, quiet
+        )

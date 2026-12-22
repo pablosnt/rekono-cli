@@ -2,45 +2,49 @@ name: Code style
 on:
   workflow_dispatch:
   pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.flake8'
+      - 'pyproject.toml'
+
+permissions:
+  contents: read
 
 jobs:
-  flake8:
+  code-style:
+    name: Code style
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Harden the runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
         with:
-          fetch-depth: 0
-      
-      - name: Flake8 check
-        uses: julianwachholz/flake8-action@v2
-        with:
-          checkName: "flake8"
-          path: ./src
-          config: ./src/.flake8
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          egress-policy: audit
 
-  mypy:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./src
-    steps:
       - name: Checkout
-        uses: actions/checkout@v3
-      
-      - uses: actions/setup-python@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: '3.7'
-      
-      - name: Install Python dependencies
+          persist-credentials: false
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          activate-environment: true
+          python-version: 3.12.0 # Required by pytype
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Ruff
         run: |
-          python -m pip install -U pip
-          python -m pip install mypy==0.931
-          python -m pip install -r requirements.txt
-      
-      - name: MyPy check
-        run: |
-          mypy --namespace-packages --package rekono --install-types --non-interactive
-          mypy --namespace-packages --package tests --install-types --non-interactive
+          uvx ruff format --check src tests
+          uvx ruff check src tests
+          uvx ruff check --select I src tests
+
+      - name: Flake8
+        if: ${{ !cancelled() }}
+        run: uvx flake8 .
+
+      - name: PyType
+        if: ${{ !cancelled() }}
+        run: uvx pytype --disable "import-error,pyi-error,invalid-annotation" --keep-going --jobs 100 src tests

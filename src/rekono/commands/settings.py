@@ -1,57 +1,79 @@
-'''CLI command to manage system settings.'''
+"""CLI commands to manage system and monitor settings."""
 
-from typing import List
+from collections.abc import Callable, Sequence
+from typing import ClassVar
 
 import click
 
 from rekono.framework.commands.entity import EntityCommand
-from rekono.framework.options import json_option
+from rekono.framework.commands.subcommand import Subcommand
 
 
-class SettingsCommand(EntityCommand):
-    '''CLI command to manage system settings.'''
+def settings_subcommands(options: Sequence[Callable]) -> list[Subcommand]:
+    """Get the subcommands to manage any settings.
 
-    commands = ['get']                                                          # CLI commands
-    commands_mapping = {                                                        # Mapping between commands and methods
-        'get': 'get_settings'
-    }
-    help_messages = {                                                           # Help messages for each command
-        'get': 'Get system settings'
-    }
+    Args:
+        options: Options with the settings that can be updated.
 
-    @staticmethod
-    @click.command
-    @click.pass_context
-    @json_option
-    def get_settings(
-        ctx: click.Context,
-        url: str,
-        headers: List[str],
-        no_verify: bool,
-        show_headers: bool,
-        only_show_status_code: bool,
-        quiet: bool,
-        json_output: str
-    ) -> None:
-        '''Get current system settings.
-
-        Args:
-            ctx (click.Context): Click context.
-            url (str): Rekono base URL.
-            headers (List[str]): HTTP headers to send in key=value format.
-            no_verify (bool): Disable TLS validation.
-            show_headers (bool): Display HTTP response headers.
-            only_show_status_code (bool): Just display HTTP response status code.
-            quiet (bool): Don't display anything from response.
-            json_output (str): Filepath to the JSON file where content should be saved.
-        '''
-        ctx.invoke(
-            SettingsCommand.get, endpoint='/api/system/1/',
-            url=url, headers=headers, no_verify=no_verify, parameters=[], pagination=False,
-            show_headers=show_headers, only_show_status_code=only_show_status_code, quiet=quiet, json_output=json_output
-        )
+    Returns:
+        The subcommands to get and update the settings.
+    """
+    return [
+        Subcommand("get", "get_single_entity", "Get settings"),
+        Subcommand("update", "put_single_entity", "Update settings", options=options),
+    ]
 
 
-@click.group('settings', cls=SettingsCommand, help='Get system settings')
+class SystemSettingsCommand(EntityCommand):
+    """CLI command to manage system settings."""
+
+    subcommands: ClassVar[list[Subcommand]] = settings_subcommands(
+        [
+            click.option(
+                "--max-file-size",
+                "max_uploaded_file_mb",
+                type=int,
+                help="Maximum size in MB of the uploaded files",
+            ),
+            click.option(
+                "--all-proxy", "all_proxy", type=str, help="Proxy for all requests"
+            ),
+            click.option("--http-proxy", "http_proxy", type=str, help="HTTP proxy"),
+            click.option("--https-proxy", "https_proxy", type=str, help="HTTPS proxy"),
+            click.option("--ftp-proxy", "ftp_proxy", type=str, help="FTP proxy"),
+            click.option(
+                "--no-proxy", "no_proxy", type=str, help="Hosts to reach without proxy"
+            ),
+            click.option(
+                "--auto-fix/--no-auto-fix",
+                "auto_fix_findings",
+                default=None,
+                help="Fix findings automatically when they are no longer detected",
+            ),
+        ]
+    )
+
+
+class MonitorCommand(EntityCommand):
+    """CLI command to manage monitor settings."""
+
+    subcommands: ClassVar[list[Subcommand]] = settings_subcommands(
+        [
+            click.option(
+                "--hour-span",
+                "hour_span",
+                type=click.IntRange(24, 168),
+                help="Hours between the executions of the monitor",
+            ),
+        ]
+    )
+
+
+@click.group("settings", cls=SystemSettingsCommand)
 def settings():
-    '''Get system settings.'''
+    """Manage system settings."""
+
+
+@click.group("monitor", cls=MonitorCommand)
+def monitor():
+    """Manage monitor settings."""

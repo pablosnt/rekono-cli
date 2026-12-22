@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "rekono-docstrings": {
+      "commit": "ca4876644eb6321332ba58cd506b366069c6e9e7",
+      "computedHash": "03b2ffd6cc80b02f5e6c79c6d15303378c4f392695b06e5a4d347bb82defd862",
+      "skillPath": "skills/rekono-docstrings/SKILL.md",
+      "source": "pablosnt/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
